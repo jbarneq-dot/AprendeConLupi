@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Inglés con Lupi</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
+<style>
+  /* Inglés con Lupi · entrada, menú y Lupi animada. Mismo estilo que la portada de Aprende con Lupi. */
+  :root{
+    color-scheme:light;
+    --il-sky:#A9DDF5; --il-card:#FFFFFF; --il-ink:#2B2250; --il-soft:#5A5170; --il-line:#D3DCE8;
+    --il-accent:#F0562F; --il-ok:#2E9E5B; --il-gris:#EEF2F8;
+    --il-display:'Baloo 2', ui-rounded, system-ui, sans-serif;
+    --il-body:'Nunito', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0; min-height:100%}
+  body{background:var(--il-sky); color:var(--il-ink); font-family:var(--il-body); font-weight:700; overflow-x:hidden; -webkit-tap-highlight-color:transparent}
+  button{font:inherit; color:inherit; cursor:pointer}
+  [hidden]{display:none!important}
+
+  /* ----- fondo: cielo, nubes y prado ----- */
+  .il-fondo{position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none}
+  .il-colina{position:absolute; border-radius:50%}
+  .il-colina.c1{left:-20%; right:-20%; bottom:-40vh; height:72vh; background:#74CC68}
+  .il-colina.c2{left:-35%; width:90%; bottom:-30vh; height:50vh; background:#5DBB55}
+  .il-colina.c3{right:-30%; width:85%; bottom:-34vh; height:52vh; background:#66C35C}
+  .il-nube{position:absolute; background:#FFFFFF; border-radius:999px; animation:il-nube 14s ease-in-out infinite alternate}
+  .il-nube::before{content:""; position:absolute; left:22%; top:-55%; width:46%; height:120%; border-radius:50%; background:#FFFFFF}
+  .il-nube.n1{left:7%; top:9%; width:120px; height:36px}
+  .il-nube.n2{right:9%; top:17%; width:92px; height:28px; animation-duration:19s}
+  @keyframes il-nube{from{transform:translateX(0)}to{transform:translateX(40px)}}
+
+  /* ----- estructura ----- */
+  .il-app{position:relative; z-index:1; max-width:1100px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; gap:14px;
+    padding:calc(14px + env(safe-area-inset-top,0px)) 16px calc(92px + env(safe-area-inset-bottom,0px))}
+  .il-cab{position:relative; display:flex; align-items:center; justify-content:center; min-height:54px}
+  .il-titulo{margin:0; font-family:var(--il-display); font-weight:800; font-size:clamp(26px,5vw,46px); line-height:1; text-align:center}
+  .il-ajustes{position:absolute; right:0; top:50%; transform:translateY(-50%); width:52px; height:52px; border-radius:50%; border:0; background:#FFFFFF;
+    box-shadow:0 4px 12px rgba(43,34,80,.18); font-size:24px; display:grid; place-items:center}
+  .il-escena{flex:1; display:grid; grid-template-columns:minmax(240px,36%) 1fr; gap:22px; align-items:center}
+  .il-lado{display:flex; flex-direction:column; align-items:center; gap:14px}
+  .il-zona{min-width:0}
+
+  /* ----- bocadillo: lo que dice Lupi ----- */
+  .il-bocadillo{position:relative; width:100%; min-height:92px; background:#FFFFFF; border-radius:24px; padding:14px 60px 14px 18px; box-shadow:0 8px 22px rgba(43,34,80,.16)}
+  .il-bocadillo::after{content:""; position:absolute; left:50%; bottom:-11px; width:24px; height:24px; background:#FFFFFF; border-radius:4px; transform:translateX(-50%) rotate(45deg)}
+  .il-linea{margin:0; transition:color .15s}
+  .il-linea.en{font-family:var(--il-display); font-weight:800; font-size:clamp(22px,3vw,30px); line-height:1.12}
+  .il-linea.es{font-size:clamp(15px,1.9vw,18px); line-height:1.25; color:var(--il-soft); margin-top:3px}
+  .il-linea.es:first-child{font-family:var(--il-display); font-weight:800; font-size:clamp(19px,2.4vw,24px); color:var(--il-ink)}
+  .il-linea.sonando{color:var(--il-accent)}
+  .il-repetir{position:absolute; right:10px; top:10px; width:44px; height:44px; border-radius:50%; border:0; background:#FFF0EB; font-size:20px; display:grid; place-items:center}
+
+  /* ----- Lupi ----- */
+  /* Lupi se encoge en pantallas bajas para que todo quepa sin tener que deslizar */
+  .il-lupi-btn{border:0; background:none; padding:0; display:block; border-radius:28px; width:100%; max-width:310px}
+  @supports (width:min(1px,2px)){ .il-lupi-btn{width:min(100%, 310px, max(150px, calc((100vh - 322px) * .645)))} }
+  .il-lupi{display:block; width:100%; height:auto; overflow:visible}
+  .il-lupi .lp-todo{animation:lp-bob 3.2s ease-in-out infinite}
+  @keyframes lp-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+  .il-lupi .lp-cabeza{transform-origin:100px 108px; transition:transform .35s ease}
+  .il-lupi .lp-brazo{transition:transform .32s cubic-bezier(.3,1.35,.5,1)}
+  .il-lupi .lp-brazo-i{transform-origin:76px 126px}
+  .il-lupi .lp-brazo-d{transform-origin:124px 126px}
+  .il-lupi .lp-ojo{transform-box:fill-box; transform-origin:center; transition:transform .08s}
+  .il-lupi .lp-cejas{transition:transform .25s}
+  .il-lupi.lp-parpadeo .lp-ojo{transform:scaleY(.12)}
+  /* gestos */
+  .il-lupi.g-saludo .lp-brazo-d{animation:lp-saludo 1.7s ease-in-out}
+  @keyframes lp-saludo{0%,100%{transform:rotate(0)}16%,44%,72%{transform:rotate(-100deg)}30%,58%,86%{transform:rotate(-78deg)}}
+  .il-lupi.g-bien .lp-brazo-d{transform:rotate(-96deg)}
+  .il-lupi.g-bien .lp-brazo-i{transform:rotate(96deg)}
+  .il-lupi.g-bien .lp-todo{animation:lp-salto .46s ease-out 2}
+  @keyframes lp-salto{0%,100%{transform:translateY(0)}45%{transform:translateY(-16px)}}
+  .il-lupi.g-animo .lp-brazo-i{transform:rotate(96deg)}
+  .il-lupi.g-animo .lp-cabeza{transform:rotate(-4deg)}
+  .il-lupi.g-pensar .lp-cabeza{transform:rotate(7deg)}
+  .il-lupi.g-pensar .lp-cejas{transform:translateY(-2.5px)}
+  .il-lupi.g-escuchar .lp-cabeza{transform:rotate(-7deg)}
+  .il-lupi.g-escuchar .lp-cejas{transform:translateY(-2px)}
+
+  /* ----- menú: las cinco puertas ----- */
+  .il-puertas{display:grid; grid-template-columns:repeat(2,1fr); gap:14px}
+  .il-puerta{display:flex; align-items:center; gap:14px; text-align:left; min-height:98px; padding:14px 16px; border:0; border-radius:26px; background:#FFFFFF;
+    box-shadow:0 8px 20px rgba(43,34,80,.16); transition:transform .15s}
+  .il-puerta:hover{transform:translateY(-3px) rotate(-.6deg)}
+  .il-puerta:active{transform:scale(.97)}
+  .il-puerta.ancha{grid-column:1 / -1}
+  .il-disco{flex:none; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:32px}
+  .il-pn{display:block; font-family:var(--il-display); font-weight:800; font-size:clamp(20px,2.4vw,26px); line-height:1.05}
+  .il-pe{display:block; margin-top:2px; font-size:15px; color:var(--il-soft)}
+  button:focus-visible, input:focus-visible{outline:4px solid var(--il-ink); outline-offset:3px}
+
+  /* ----- lo que hay dentro de cada puerta ----- */
+  .il-vista{background:#FFFFFF; border-radius:28px; padding:16px 16px 18px; box-shadow:0 8px 22px rgba(43,34,80,.16)}
+  .il-vista-cab{display:flex; align-items:center; gap:12px; margin-bottom:12px}
+  .il-vista-cab h2{margin:0; font-family:var(--il-display); font-weight:800; font-size:clamp(24px,3.4vw,32px); line-height:1}
+  .il-vista-cab h2 small{font-family:var(--il-body); font-weight:700; font-size:16px; color:var(--il-soft); margin-left:6px}
+  .il-volver{flex:none; min-height:48px; padding:0 16px; border:0; border-radius:999px; background:var(--il-gris); font-family:var(--il-display); font-weight:800; font-size:18px}
+  .il-lista{display:grid; gap:10px}
+  .il-item{display:flex; align-items:center; gap:12px; width:100%; min-height:68px; padding:10px 14px; text-align:left; border:2px solid var(--il-line); border-radius:20px; background:#FFFFFF}
+  .il-item .em{flex:none; width:48px; height:48px; border-radius:50%; display:grid; place-items:center; background:#F3F6FA; font-family:var(--il-display); font-weight:800; font-size:24px}
+  .il-item .tx{min-width:0}
+  .il-item b{display:block; font-family:var(--il-display); font-weight:800; font-size:20px; line-height:1.1}
+  .il-item .sub{display:block; font-size:14.5px; line-height:1.25; color:var(--il-soft)}
+  .il-item.tuyo{border-color:var(--il-accent); background:#FFF6F3}
+  .il-chip{display:inline-block; margin:0 0 4px; padding:3px 10px; border-radius:999px; background:var(--il-accent); color:#FFFFFF; font-size:13px; font-weight:800; white-space:nowrap}
+  .il-rejilla{display:grid; grid-template-columns:repeat(auto-fill,minmax(128px,1fr)); gap:10px}
+  .il-tema{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; min-height:112px; padding:10px 6px; border:2px solid var(--il-line); border-radius:20px; background:#FFFFFF; text-align:center}
+  .il-tema .em{font-size:36px; line-height:1.1}
+  .il-tema b{display:block; font-family:var(--il-display); font-weight:800; font-size:19px; line-height:1.1}
+  .il-tema .sub{display:block; font-size:14px; color:var(--il-soft)}
+  .il-tema.dicho{border-color:var(--il-ok); background:#F1FBF4}
+  .il-pronto{display:grid; grid-template-columns:repeat(2,1fr); gap:10px}
+  .il-pronto div{display:flex; flex-direction:column; align-items:center; gap:4px; padding:16px 8px; border:2px dashed var(--il-line); border-radius:20px; text-align:center; color:var(--il-soft)}
+  .il-pronto .em{font-size:36px; line-height:1.1}
+  .il-pronto b{font-family:var(--il-display); font-weight:800; font-size:19px; color:var(--il-ink)}
+  .il-nota{margin:10px 0 0; font-size:14.5px; line-height:1.35; color:var(--il-soft)}
+
+  /* ----- ventanas: empezar y ficha ----- */
+  /* la ventana se centra con margin:auto: si no cabe, se desliza la pantalla entera y no se corta por arriba */
+  .il-velo{position:fixed; inset:0; z-index:50; display:flex; overflow-x:hidden; overflow-y:auto; scrollbar-width:none; padding:16px 16px 84px; background:rgba(43,34,80,.45)}
+  .il-velo::-webkit-scrollbar{display:none}
+  .il-hoja{margin:auto; width:min(100%,540px); background:#FFFFFF; border-radius:28px; padding:18px 18px 20px; box-shadow:0 18px 44px rgba(0,0,0,.3)}
+  /* ajustes: a un lado y con el fondo claro, para seguir viendo a Lupi mientras se prueba la voz */
+  .il-velo.lado{background:rgba(43,34,80,.2)}
+  .il-velo.lado .il-hoja{margin:auto 0 0 auto; width:min(100%,470px)}
+  .il-hoja-cab{display:flex; align-items:center; gap:12px}
+  .il-hoja-cab h2{flex:1; margin:0; font-family:var(--il-display); font-weight:800; font-size:clamp(24px,4vw,30px); line-height:1}
+  .il-cerrar{flex:none; width:48px; height:48px; border:0; border-radius:50%; background:var(--il-gris); font-size:20px}
+  .il-centro{text-align:center; padding:26px 18px 24px}
+  .il-hola{margin:0 0 14px; font-family:var(--il-display); font-weight:800; font-size:clamp(40px,9vw,64px); line-height:1}
+  .il-campo{display:block; margin:14px 0 6px; font-family:var(--il-display); font-weight:800; font-size:19px}
+  .il-input{width:100%; min-height:52px; padding:0 14px; border:2px solid var(--il-line); border-radius:16px; background:#FFFFFF; color:var(--il-ink); font:800 20px var(--il-body)}
+  .il-edades{display:grid; grid-template-columns:repeat(6,1fr); gap:8px}
+  .il-edad{min-height:52px; padding:0; border:2px solid var(--il-line); border-radius:14px; background:#FFFFFF; font-family:var(--il-display); font-weight:800; font-size:20px}
+  .il-edad[aria-pressed="true"]{background:var(--il-ink); border-color:var(--il-ink); color:#FFFFFF}
+  .il-pie{margin-top:16px; display:flex; justify-content:center}
+  .il-boton{min-height:56px; padding:0 28px; border:0; border-radius:999px; background:var(--il-accent); color:#FFFFFF; font-family:var(--il-display); font-weight:800; font-size:22px; box-shadow:0 6px 0 #B83F20}
+  .il-boton:active{transform:translateY(3px); box-shadow:0 3px 0 #B83F20}
+  .il-boton:disabled{background:#C9D3E0; box-shadow:0 6px 0 #AEBACB; cursor:default}
+  .il-boton.grande{min-height:72px; padding:0 40px; font-size:28px}
+  .il-boton.sec{min-height:48px; padding:0 16px; background:var(--il-gris); color:var(--il-ink); font-size:17px; box-shadow:0 4px 0 #C9D3E0}
+  .il-fila{display:flex; flex-wrap:wrap; gap:10px}
+  .il-raya{border:0; border-top:2px solid var(--il-line); margin:16px 0 0}
+  .il-enlace{margin-top:14px; padding:6px 0; border:0; background:none; color:var(--il-soft); font-size:15px; text-decoration:underline}
+
+  @media (max-width:760px){
+    .il-escena{grid-template-columns:1fr; align-items:start; align-content:start; gap:14px}
+    .il-lado{flex-direction:row-reverse; align-items:center; gap:16px}
+    .il-lupi-btn{flex:none; width:36vw; max-width:180px}
+    .il-bocadillo::after{left:-9px; bottom:auto; top:50%; transform:translateY(-50%) rotate(45deg)}
+    .il-puerta{min-height:84px; padding:12px; gap:10px}
+    .il-disco{width:52px; height:52px; font-size:26px}
+    .il-pe{font-size:14px}
+    .il-ajustes{width:46px; height:46px; font-size:21px}
+    .il-velo.lado{overflow:hidden}
+    .il-velo.lado .il-hoja{margin:auto 0 0; width:100%; max-height:56vh; overflow-x:hidden; overflow-y:auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    .il-nube, .il-lupi .lp-todo, .il-lupi.g-bien .lp-todo{animation:none}
+    .il-puerta:hover{transform:none}
+  }
+</style>
+</head>
+<body>
+<div class="il-fondo" aria-hidden="true">
+  <span class="il-nube n1"></span><span class="il-nube n2"></span>
+  <span class="il-colina c1"></span><span class="il-colina c2"></span><span class="il-colina c3"></span>
+</div>
+
+<main class="il-app">
+  <header class="il-cab">
+    <h1 class="il-titulo">Inglés con Lupi</h1>
+    <button type="button" class="il-ajustes" id="btnAjustes" aria-label="Ajustes, para personas mayores" title="Ajustes">⚙️</button>
+  </header>
+
+  <div class="il-escena">
+    <section class="il-lado" aria-label="Lupi">
+      <div class="il-bocadillo">
+        <div id="lineas"><p class="il-linea en" lang="en">Hello!</p></div>
+        <button type="button" class="il-repetir" id="btnRepetir" aria-label="Repetir lo que ha dicho Lupi" title="Repetir">🔊</button>
+      </div>
+      <button type="button" class="il-lupi-btn" id="btnLupi" aria-label="Lupi. Toca para oír algo en inglés">
+        <!-- Lupi: el mismo dibujo de la portada (lienzo 200 x 310), separado por piezas para poder moverlas -->
+        <svg class="il-lupi" id="lupi" viewBox="0 0 200 310" aria-hidden="true">
+          <ellipse cx="100" cy="288" rx="62" ry="9" fill="#2B2250" opacity=".16"/>
+          <g class="lp-todo">
+            <rect x="62" y="112" width="76" height="62" rx="16" fill="#C9B6F0"/>
+            <g class="lp-cabeza"><path d="M126 36C160 28 174 70 158 108C150 122 138 112 146 100C152 80 146 58 124 50Z" fill="#7A4A32"/></g>
+            <path d="M86.5 198L86.5 270M113.5 198L113.5 270" stroke="#F6C9A0" stroke-width="17" stroke-linecap="round" fill="none"/>
+            <ellipse cx="86" cy="276" rx="17" ry="9.5" fill="#F4F1EC"/><rect x="69" y="278" width="34" height="6" rx="3" fill="#D9D4CC"/><path d="M82 270h8M82 273.5h8" stroke="#B9C2D0" stroke-width="1.6" stroke-linecap="round"/>
+            <ellipse cx="114" cy="276" rx="17" ry="9.5" fill="#F4F1EC"/><rect x="97" y="278" width="34" height="6" rx="3" fill="#D9D4CC"/><path d="M110 270h8M110 273.5h8" stroke="#B9C2D0" stroke-width="1.6" stroke-linecap="round"/>
+            <path d="M71 172H129L128 214H103L100 198L97 214H72Z" fill="#F4F1EC"/>
+            <g class="lp-brazo lp-brazo-i">
+              <path d="M76 126L44 166" stroke="#F6C9A0" stroke-width="14" stroke-linecap="round" fill="none"/><circle cx="42" cy="168" r="9.5" fill="#F6C9A0"/>
+              <path d="M78 124L62.2 143.3" stroke="#F4F1EC" stroke-width="20" stroke-linecap="round" fill="none"/>
+            </g>
+            <g class="lp-brazo lp-brazo-d">
+              <path d="M124 126L156 166" stroke="#F6C9A0" stroke-width="14" stroke-linecap="round" fill="none"/><circle cx="158" cy="168" r="9.5" fill="#F6C9A0"/>
+              <path d="M122 124L137.8 143.3" stroke="#F4F1EC" stroke-width="20" stroke-linecap="round" fill="none"/>
+            </g>
+            <rect x="93" y="100" width="14" height="18" fill="#F6C9A0"/>
+            <path d="M71 118Q100 108 129 118L130 178Q100 185 70 178Z" fill="#F4F1EC"/>
+            <path d="M89 113.5Q100 126 111 113.5Z" fill="#F6C9A0"/>
+            <path d="M82 116L80 164M118 116L120 164" stroke="#C9B6F0" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <g class="lp-cabeza">
+              <circle cx="60" cy="74" r="7.5" fill="#F6C9A0"/><circle cx="140" cy="74" r="7.5" fill="#F6C9A0"/>
+              <circle cx="100" cy="68" r="40" fill="#F6C9A0"/>
+              <circle cx="78" cy="86" r="7" fill="#F29C96" opacity=".55"/><circle cx="122" cy="86" r="7" fill="#F29C96" opacity=".55"/>
+              <g class="lp-ojo"><circle cx="86" cy="74" r="4.6" fill="#3A2A2A"/><circle cx="87.5" cy="72.5" r="1.5" fill="#FFFFFF"/></g>
+              <g class="lp-ojo"><circle cx="114" cy="74" r="4.6" fill="#3A2A2A"/><circle cx="115.5" cy="72.5" r="1.5" fill="#FFFFFF"/></g>
+              <path d="M80 71l-5-3M120 71l5-3" stroke="#3A2A2A" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+              <path class="lp-cejas" d="M80 62q6-4 12-1M108 61q6-3 12 1" stroke="#7A4A32" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <path id="lpSonrisa" d="M89 90Q100 99 111 90" stroke="#3A2A2A" stroke-width="3" stroke-linecap="round" fill="none"/>
+              <g id="lpBoca" style="display:none">
+                <ellipse id="lpHueco" cx="100" cy="92" rx="8" ry="4" fill="#5A1F2A"/>
+                <ellipse id="lpLengua" cx="100" cy="95" rx="4.5" ry="2" fill="#F27B8A"/>
+              </g>
+              <path d="M59 72C56 38 82 26 100 26C124 26 144 40 141 72C134 56 120 47 104 50C88 53 70 56 59 72Z" fill="#7A4A32"/>
+              <circle cx="128" cy="40" r="6" fill="#C9B6F0"/>
+            </g>
+          </g>
+        </svg>
+      </button>
+    </section>
+
+    <section class="il-zona">
+      <nav class="il-puertas" id="vMenu" aria-label="Menú de aprendizaje"></nav>
+      <div class="il-vista" id="vPanel" hidden>
+        <div class="il-vista-cab">
+          <button type="button" class="il-volver" id="btnVolver">← Menú</button>
+          <h2 id="panelTitulo"></h2>
+        </div>
+        <div id="panelCuerpo"></div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<!-- Para oír a Lupi el navegador pide un primer toque -->
+<div class="il-velo" id="toca" hidden>
+  <div class="il-hoja il-centro" role="dialog" aria-modal="true" aria-labelledby="tocaTitulo">
+    <p class="il-hola" id="tocaTitulo" lang="en">Hello!</p>
+    <button type="button" class="il-boton grande" id="btnToca">▶ Empezar</button>
+    <p class="il-nota">Sube el volumen para oír a Lupi.</p>
+  </div>
+</div>
+
+<!-- Ficha: apodo y edad. La primera vez la rellena una persona mayor; después se abre desde Ajustes -->
+<div class="il-velo" id="fichaVelo" hidden>
+  <form class="il-hoja" id="fichaForm" role="dialog" aria-modal="true" aria-labelledby="fichaTitulo" autocomplete="off">
+    <div class="il-hoja-cab">
+      <h2 id="fichaTitulo">Antes de empezar</h2>
+      <button type="button" class="il-cerrar" id="fichaCerrar" aria-label="Cerrar" hidden>✕</button>
+    </div>
+    <p class="il-nota" id="fichaAviso"></p>
+    <label class="il-campo" for="apodo">Apodo</label>
+    <input class="il-input" id="apodo" name="apodo" maxlength="16" placeholder="Por ejemplo: Leo" enterkeyhint="done">
+    <p class="il-nota">Con un apodo basta. No escribas apellidos.</p>
+    <p class="il-campo" id="edadTitulo">Edad</p>
+    <div class="il-edades" id="edades" role="group" aria-labelledby="edadTitulo"></div>
+    <div class="il-pie"><button type="submit" class="il-boton" id="fichaOk" disabled>Empezar</button></div>
+    <p class="il-nota">El apodo y la edad se guardan solo en este aparato.</p>
+    <div id="pruebas" hidden>
+      <hr class="il-raya">
+      <p class="il-campo">Probar la voz de Lupi</p>
+      <div class="il-fila">
+        <button type="button" class="il-boton sec" data-prueba="en">Voz en inglés</button>
+        <button type="button" class="il-boton sec" data-prueba="es">Voz en español</button>
+        <button type="button" class="il-boton sec" data-prueba="audio">Audio grabado</button>
+      </div>
+      <p class="il-nota" id="vocesInfo"></p>
+      <hr class="il-raya">
+      <button type="button" class="il-enlace" id="btnBorrar">Borrar la ficha de inglés de este aparato</button>
+    </div>
+  </form>
+</div>
+
+<a id="lupiExitBtn" href="./" aria-label="Salir a la portada" title="Salir a la portada" style="position:fixed;left:16px;bottom:16px;z-index:9999;display:flex;align-items:center;gap:8px;min-height:52px;padding:0 20px 0 14px;border-radius:999px;background:#FF6B4A;color:#FFFFFF;border:3px solid #FFFFFF;box-shadow:0 6px 16px rgba(0,0,0,.3);font:800 20px/1 'Baloo 2','Nunito',system-ui,sans-serif;text-decoration:none;box-sizing:border-box"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4H6a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h8"/><path d="M10 12h10"/><path d="M16 8l4 4-4 4"/></svg><span>Salir</span></a>
+<script>
+(function(){
+  var KEY = 'lupi-progreso-v1';
+  function pad(n){ return n < 10 ? '0' + n : '' + n; }
+  function dateKey(d){ return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function load(){
+    var o;
+    try { o = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { o = {}; }
+    if (!o || typeof o !== 'object') o = {};
+    if (!o.days || typeof o.days !== 'object') o.days = {};
+    if (!o.total || typeof o.total !== 'object') o.total = {};
+    return o;
+  }
+  function add(game, n){
+    n = Number(n) || 0;
+    if (n <= 0) return;
+    var o = load();
+    var k = dateKey(new Date());
+    if (!o.days[k]) o.days[k] = {};
+    o.days[k][game] = (o.days[k][game] || 0) + n;
+    o.total[game] = (o.total[game] || 0) + n;
+    var cut = new Date(); cut.setDate(cut.getDate() - 400);
+    var cutKey = dateKey(cut);
+    Object.keys(o.days).forEach(function(d){ if (d < cutKey) delete o.days[d]; });
+    try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {}
+  }
+  /* Estrellas del mes en curso: el marcador vuelve a cero el día 1 de cada mes. */
+  function month(){
+    var o = load(), pre = dateKey(new Date()).slice(0, 7), per = {}, sum = 0;
+    Object.keys(o.days).forEach(function(d){
+      if (d.slice(0, 7) !== pre) return;
+      Object.keys(o.days[d]).forEach(function(g){ var n = Number(o.days[d][g]) || 0; per[g] = (per[g] || 0) + n; sum += n; });
+    });
+    return { key: pre, sum: sum, per: per };
+  }
+  /* ----- tiempo dedicado: segundos por día y por juego, solo mientras se juega de verdad ----- */
+  var TKEY = 'lupi-tiempo-v1';
+  function loadTime(){ var o; try { o = JSON.parse(localStorage.getItem(TKEY) || '{}'); } catch (e) { o = {}; } return (o && typeof o === 'object') ? o : {}; }
+  function addTime(game, secs){
+    var o = loadTime(), k = dateKey(new Date());
+    if (!o[k] || typeof o[k] !== 'object') o[k] = {};
+    o[k][game] = (Number(o[k][game]) || 0) + secs;
+    var cut = new Date(); cut.setDate(cut.getDate() - 400); var ck = dateKey(cut);
+    Object.keys(o).forEach(function(d){ if (d < ck) delete o[d]; });
+    try { localStorage.setItem(TKEY, JSON.stringify(o)); } catch (e) {}
+  }
+  function timeOf(key){ var r = loadTime()[key] || {}, per = {}, sum = 0; Object.keys(r).forEach(function(g){ var n = Number(r[g]) || 0; per[g] = n; sum += n; }); return { sum: sum, per: per }; }
+  function fmtTime(s){ var m = Math.floor((Number(s) || 0) / 60); if (m < 60) return m + ' min'; return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + (m % 60) + ' min' : ''); }
+  /* cuenta de 5 en 5 segundos si la página está a la vista y ha habido actividad en los últimos 3 minutos */
+  function startTimer(game, isActive){
+    var last = Date.now(), STEP = 5000, IDLE = 180000;
+    ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function(ev){ window.addEventListener(ev, function(){ last = Date.now(); }, { passive: true, capture: true }); });
+    document.addEventListener('visibilitychange', function(){ if (!document.hidden) last = Date.now(); });
+    setInterval(function(){
+      if (document.hidden || Date.now() - last > IDLE) return;
+      if (isActive && !isActive()) return;
+      addTime(game, STEP / 1000);
+    }, STEP);
+  }
+  window.LupiScore = { add: add, load: load, dateKey: dateKey, month: month, timeOf: timeOf, fmtTime: fmtTime, startTimer: startTimer };
+})();
+(function(){var a=document.getElementById("lupiExitBtn");if(!a)return;a.addEventListener("click",function(e){var r=document.referrer;try{if(r&&new URL(r).origin===location.origin&&new URL(r).pathname!==location.pathname){e.preventDefault();location.href=r;}}catch(err){}});})();
+(function(){var g=(location.pathname.match(/(abecedario|tablas|cuerpo|mates|obby)\.html/)||[])[1];if(g==="obby")g="mundo";if(g&&window.LupiScore)window.LupiScore.startTimer(g);})();
+</script>
+<script>
+(function(){
+  'use strict';
+  function $(id){ return document.getElementById(id); }
+  function el(tag, cls, html){ var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  /* ===== Contenido del menú. Cada frase lleva su idioma: 'en' inglés, 'es' español ===== */
+  var PUERTAS = [
+    { id: 'niveles', es: 'Niveles', en: 'Levels', emoji: '📶', color: '#FFE8C2', gesto: 'pensar',
+      dice: [{ t: 'Levels.', l: 'en' }, { t: 'Elige tu nivel, de Básico a Experto.', l: 'es' }] },
+    { id: 'temas', es: 'Temas', en: 'Topics', emoji: '🎨', color: '#E3F6D8', gesto: 'animo',
+      dice: [{ t: 'Topics.', l: 'en' }, { t: 'Toca un tema y escucha cómo se dice en inglés.', l: 'es' }] },
+    { id: 'cursos', es: 'Cursos', en: 'Courses', emoji: '🎒', color: '#DDE9FF', gesto: 'pensar',
+      dice: [{ t: 'Courses.', l: 'en' }, { t: 'Aquí están los cursos, según tu edad.', l: 'es' }] },
+    { id: 'trabajos', es: 'Trabajos', en: 'Projects', emoji: '✏️', color: '#FFE0E6', gesto: 'animo',
+      dice: [{ t: 'Projects.', l: 'en' }, { t: 'Trabajos para usar lo que aprendes.', l: 'es' }] },
+    { id: 'habla', es: 'Habla con Lupi', en: 'Talk to Lupi', emoji: '💬', color: '#E9E0FF', gesto: 'escuchar',
+      dice: [{ t: "Let's talk!", l: 'en' }, { t: 'Muy pronto podremos hablar tú y yo.', l: 'es' }] }
+  ];
+  var NIVELES = [
+    { es: 'Básico', en: 'Basic', txt: 'Saludos, colores, números y primeras palabras.' },
+    { es: 'Elemental', en: 'Elementary', txt: 'Frases cortas sobre ti, tu familia y tu día.' },
+    { es: 'Intermedio', en: 'Intermediate', txt: 'Diálogos sencillos, gustos y rutinas.' },
+    { es: 'Avanzado', en: 'Advanced', txt: 'Contar lo que pasó y hacer planes.' },
+    { es: 'Experto', en: 'Expert', txt: 'Contar historias y dar tu opinión.' }
+  ];
+  var TEMAS = [
+    ['👋', 'Saludos', 'Greetings'], ['🎨', 'Colores', 'Colours'], ['🔢', 'Números', 'Numbers'], ['🐶', 'Animales', 'Animals'],
+    ['👪', 'Familia', 'Family'], ['🍎', 'Comida', 'Food'], ['🏠', 'Casa', 'House'], ['🏫', 'Colegio', 'School'],
+    ['💪', 'Cuerpo', 'Body'], ['👕', 'Ropa', 'Clothes'], ['⚽', 'Deportes', 'Sports'], ['✈️', 'Viajes', 'Travel']
+  ];
+  var CURSOS = [
+    { es: 'Infantil', en: 'Preschool', txt: 'De 3 a 5 años' },
+    { es: '1.º y 2.º de Primaria', en: 'Years 1 and 2', txt: '6 y 7 años' },
+    { es: '3.º y 4.º de Primaria', en: 'Years 3 and 4', txt: '8 y 9 años' },
+    { es: '5.º y 6.º de Primaria', en: 'Years 5 and 6', txt: '10 y 11 años' },
+    { es: 'ESO', en: 'Secondary school', txt: '12 años o más' }
+  ];
+  var TRABAJOS = [
+    ['🙋', 'Preséntate', 'Introduce yourself'], ['🛏️', 'Describe tu habitación', 'Describe your room'],
+    ['💌', 'Escribe una carta a Lupi', 'Write a letter to Lupi'], ['📚', 'Ayuda con los deberes', 'Homework help']
+  ];
+  /* Lo que dice Lupi cuando la tocan */
+  var FRASES = [
+    { dice: [{ t: 'Hello!', l: 'en' }, { t: '¡Hola!', l: 'es' }], gesto: 'saludo' },
+    { dice: [{ t: "Let's go!", l: 'en' }, { t: '¡Vamos!', l: 'es' }], gesto: 'animo' },
+    { dice: [{ t: 'Very good!', l: 'en' }, { t: '¡Muy bien!', l: 'es' }], gesto: 'bien' },
+    { dice: [{ t: 'How are you?', l: 'en' }, { t: '¿Cómo estás?', l: 'es' }], gesto: 'pensar' },
+    { dice: [{ t: 'You can do it!', l: 'en' }, { t: '¡Tú puedes!', l: 'es' }], gesto: 'animo' }
+  ];
+
+  /* ===== Ficha: apodo, edad y nivel. Se queda en este aparato ===== */
+  var CLAVE = 'lupi-ingles-v1';
+  function leerFicha(){
+    var o = null;
+    try { o = JSON.parse(localStorage.getItem(CLAVE) || 'null'); } catch (e) {}
+    if (!o || typeof o !== 'object' || !Number(o.edad)) return null;
+    o.apodo = typeof o.apodo === 'string' ? o.apodo.slice(0, 16) : '';
+    o.edad = Math.min(14, Math.max(3, Math.round(Number(o.edad))));
+    o.nivel = Math.min(4, Math.max(0, Math.round(Number(o.nivel)) || 0));
+    return o;
+  }
+  function guardarFicha(){ try { localStorage.setItem(CLAVE, JSON.stringify(ficha)); } catch (e) {} }
+  /* Si en la tienda de la portada le pusieron nombre al personaje, se propone como apodo */
+  function nombreDeLaPortada(){
+    try {
+      var a = JSON.parse(localStorage.getItem('lupi-avatar-v1') || '{}'), n = a && typeof a.name === 'string' ? a.name.trim() : '';
+      return n && n.toLowerCase() !== 'lupi' ? n.slice(0, 16) : '';
+    } catch (e) { return ''; }
+  }
+  function nivelInicial(edad){ return edad <= 8 ? 0 : edad <= 11 ? 1 : 2; }
+  function cursoDe(edad){ return edad <= 5 ? 0 : edad <= 7 ? 1 : edad <= 9 ? 2 : edad <= 11 ? 3 : 4; }
+  /* Los más pequeños oyen a Lupi más despacio */
+  function ritmo(){ var e = ficha ? ficha.edad : 8; return e <= 5 ? 0.82 : e <= 8 ? 0.9 : 1; }
+  var ficha = leerFicha();
+
+  /* ===== Voz: primero el audio grabado de Lupi; si esa frase no lo tiene, la voz del aparato ===== */
+  var Voz = (function(){
+    var sintesis = window.speechSynthesis || null, voces = [], retenida = null;
+    var ctx = null, analizador = null, muestras = null, fuente = null, memoria = {}, grabados = {};
+    var turno = 0, sonando = false, simulando = false, pausaHasta = 0, canceladoEn = 0, ritmoActual = 1;
+    var nivel = 0, bucle = 0, previo = 0, avisar = null;
+
+    function cargarVoces(){ try { voces = sintesis ? sintesis.getVoices() : []; } catch (e) { voces = []; } }
+    if (sintesis){
+      cargarVoces();
+      try { sintesis.addEventListener('voiceschanged', cargarVoces); } catch (e) { sintesis.onvoiceschanged = cargarVoces; }
+    }
+    function vozPara(idioma){
+      var orden = idioma === 'en' ? ['en-gb', 'en-us', 'en-au', 'en-ie'] : ['es-es', 'es-mx', 'es-us'];
+      var gusto = idioma === 'en' ? /natural|libby|sonia|maisie|hazel|susan|female|aria|jenny|samantha|karen|zira/i
+                                  : /natural|elvira|helena|laura|m[oó]nica|paulina|sabina|female/i;
+      var mejor = null, puntos = -1;
+      voces.forEach(function(v){
+        var l = String(v.lang || '').toLowerCase().replace('_', '-');
+        if (l.slice(0, 2) !== idioma) return;
+        var i = orden.indexOf(l), p = (i < 0 ? 1 : 12 - i * 2) + (gusto.test(v.name) ? 4 : 0) + (v.localService ? 1 : 0);
+        if (p > puntos){ puntos = p; mejor = v; }
+      });
+      return mejor;
+    }
+
+    /* Hay que llamarla dentro de un toque: el navegador no deja sonar nada antes */
+    function desbloquear(){
+      try {
+        if (!ctx){
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (AC){
+            ctx = new AC(); analizador = ctx.createAnalyser(); analizador.fftSize = 1024;
+            muestras = new Uint8Array(analizador.fftSize); analizador.connect(ctx.destination);
+          }
+        }
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+      } catch (e) {}
+    }
+
+    /* La boca: con audio grabado sigue el volumen real; con la voz del aparato imita las sílabas */
+    function animar(){
+      var ahora = performance.now(), dt = previo ? Math.min(100, ahora - previo) : 16.7, objetivo = 0;
+      previo = ahora;
+      if (fuente && analizador){
+        analizador.getByteTimeDomainData(muestras);
+        var s = 0, i, d;
+        for (i = 0; i < muestras.length; i++){ d = (muestras[i] - 128) / 128; s += d * d; }
+        objetivo = Math.min(1, Math.sqrt(s / muestras.length) * 4.2);
+      } else if (simulando){
+        objetivo = ahora < pausaHasta ? 0.05
+          : 0.16 + 0.66 * Math.abs(Math.sin(ahora * 0.0135)) * (0.55 + 0.45 * Math.abs(Math.sin(ahora * 0.0031 + 1)));
+      }
+      /* se abre deprisa y se cierra más despacio, igual en pantallas de 60 que de 120 imágenes por segundo */
+      nivel += (objetivo - nivel) * (1 - Math.pow(objetivo > nivel ? 0.45 : 0.72, dt / 16.7));
+      if (nivel < 0.02 && !fuente && !simulando) nivel = 0;
+      if (avisar) avisar(nivel);
+      if (sonando || nivel > 0) programar(); else previo = 0;
+    }
+    /* Un paso por imagen. Si la página no se está pintando (pestaña en segundo plano) lo da un reloj,
+       para que la boca no se quede abierta al terminar la frase. */
+    function programar(){
+      var dado = false, reloj = 0;
+      function paso(){ if (dado) return; dado = true; clearTimeout(reloj); bucle = 0; animar(); }
+      bucle = 1;
+      reloj = setTimeout(paso, 80);
+      requestAnimationFrame(paso);
+    }
+    function arrancar(){ if (!bucle) programar(); }
+
+    function cargarAudio(url){
+      if (!memoria[url]){
+        memoria[url] = fetch(url).then(function(r){ if (!r.ok) throw new Error('no hay audio'); return r.arrayBuffer(); })
+          .then(function(b){ return new Promise(function(ok, mal){ ctx.decodeAudioData(b, ok, mal); }); });
+        memoria[url].catch(function(){ delete memoria[url]; });
+      }
+      return memoria[url];
+    }
+    function sonarArchivo(url, miTurno){
+      if (!ctx) return Promise.reject(new Error('sin sonido'));
+      return cargarAudio(url).then(function(buf){
+        if (miTurno !== turno) return;
+        return new Promise(function(fin){
+          var f = ctx.createBufferSource();
+          f.buffer = buf; f.connect(analizador);
+          f.onended = function(){ if (fuente === f) fuente = null; fin(); };
+          fuente = f; f.start(); arrancar();
+        });
+      });
+    }
+    function sonarVoz(texto, idioma, miTurno){
+      return new Promise(function(fin){
+        var hecho = false, guardia = 0, arranque = 0;
+        var dura = Math.min(20000, 900 + texto.length * 95 / ritmoActual);
+        function mover(){ if (!hecho && miTurno === turno){ simulando = true; arrancar(); } }
+        function acabar(){
+          if (hecho) return;
+          hecho = true; clearTimeout(guardia); clearTimeout(arranque);
+          if (miTurno === turno) simulando = false;
+          fin();
+        }
+        /* Sin voz en el aparato: se enseña el texto y la boca se mueve igual */
+        if (!sintesis || !window.SpeechSynthesisUtterance){ mover(); guardia = setTimeout(acabar, dura * 0.8); return; }
+        var u = new SpeechSynthesisUtterance(texto), v = vozPara(idioma);
+        if (v) u.voice = v;
+        u.lang = v ? v.lang : (idioma === 'en' ? 'en-GB' : 'es-ES');
+        u.rate = ritmoActual; u.pitch = 1.2; u.volume = 1;
+        u.onstart = function(){ clearTimeout(arranque); mover(); };
+        u.onboundary = function(){ pausaHasta = performance.now() + 60; };
+        u.onend = acabar; u.onerror = acabar;
+        retenida = u;   /* si no se guarda, algunos navegadores la olvidan y no avisan al terminar */
+        arranque = setTimeout(mover, 320);
+        guardia = setTimeout(acabar, dura + 2500);
+        function lanzar(){ if (hecho || miTurno !== turno) return acabar(); try { sintesis.speak(u); } catch (e) { acabar(); } }
+        /* justo después de cortar otra frase conviene esperar un instante */
+        if (performance.now() - canceladoEn < 90) setTimeout(lanzar, 70); else lanzar();
+      });
+    }
+
+    function parar(){
+      turno++; sonando = false; simulando = false;
+      try { if (fuente){ fuente.onended = null; fuente.stop(); } } catch (e) {}
+      fuente = null;
+      try { if (sintesis && (sintesis.speaking || sintesis.pending)){ canceladoEn = performance.now(); sintesis.cancel(); } } catch (e) {}
+    }
+    /* frases: [{ t: texto, l: 'en' | 'es', id: clave del audio grabado, archivo: ruta de un audio suelto }] */
+    function decir(frases, op){
+      op = op || {};
+      parar();
+      var miTurno = turno, i = 0;
+      ritmoActual = op.ritmo || 1; sonando = true; arrancar();
+      function siguiente(){
+        if (miTurno !== turno) return false;
+        if (i >= frases.length){ sonando = false; if (op.alCambiar) op.alCambiar(-1); return true; }
+        var f = frases[i], n = i++;
+        if (op.alCambiar) op.alCambiar(n);
+        var archivo = f.archivo || (f.id && grabados[f.id]);
+        var p = archivo ? sonarArchivo(archivo, miTurno).catch(function(){ return sonarVoz(f.t, f.l, miTurno); }) : sonarVoz(f.t, f.l, miTurno);
+        return p.then(function(){ return new Promise(function(ok){ setTimeout(ok, 160); }); }).then(siguiente);
+      }
+      return Promise.resolve().then(siguiente);
+    }
+    /* indice.json dice qué archivo grabado corresponde a cada frase */
+    function cargarIndice(){
+      return fetch('ingles/audio/indice.json').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if (j && j.frases && typeof j.frases === 'object') Object.keys(j.frases).forEach(function(k){ grabados[k] = 'ingles/audio/' + j.frases[k]; });
+      }).catch(function(){});
+    }
+    function informe(){
+      cargarVoces();
+      var en = vozPara('en'), es = vozPara('es');
+      return { hay: !!sintesis && voces.length > 0, en: en ? en.name : '', es: es ? es.name : '', grabadas: Object.keys(grabados).length };
+    }
+    return { desbloquear: desbloquear, decir: decir, parar: parar, cargarIndice: cargarIndice, informe: informe,
+             alMover: function(f){ avisar = f; }, apertura: function(){ return nivel; } };
+  })();
+
+  /* ===== Lupi: boca, parpadeo y gestos ===== */
+  var Lupi = (function(){
+    var svg = $('lupi'), sonrisa = $('lpSonrisa'), boca = $('lpBoca'), hueco = $('lpHueco'), lengua = $('lpLengua');
+    var gestoActual = '', reloj = 0;
+    function abrir(a){
+      if (a < 0.06){
+        if (boca.style.display !== 'none'){ boca.style.display = 'none'; sonrisa.style.display = ''; }
+        return;
+      }
+      if (boca.style.display === 'none'){ boca.style.display = ''; sonrisa.style.display = 'none'; }
+      var rx = 8.4 - 1.4 * a, ry = 1.4 + 8.2 * a, cy = 91.4 + 1.4 * a;
+      hueco.setAttribute('rx', rx.toFixed(2)); hueco.setAttribute('ry', ry.toFixed(2)); hueco.setAttribute('cy', cy.toFixed(2));
+      if (ry > 4){
+        lengua.style.display = '';
+        lengua.setAttribute('cy', (cy + ry * 0.48).toFixed(2)); lengua.setAttribute('rx', (rx * 0.62).toFixed(2)); lengua.setAttribute('ry', (ry * 0.4).toFixed(2));
+      } else lengua.style.display = 'none';
+    }
+    /* gestos: saludo, bien, animo, pensar, escuchar. ms = 0 lo deja puesto hasta el siguiente */
+    function gesto(nombre, ms){
+      clearTimeout(reloj);
+      if (gestoActual) svg.classList.remove('g-' + gestoActual);
+      gestoActual = nombre || '';
+      if (!gestoActual) return;
+      svg.classList.add('g-' + gestoActual);
+      if (ms !== 0) reloj = setTimeout(function(){ gesto(''); }, ms || 1800);
+    }
+    function parpadear(){
+      svg.classList.add('lp-parpadeo');
+      setTimeout(function(){ svg.classList.remove('lp-parpadeo'); }, 130);
+      setTimeout(parpadear, 2200 + Math.random() * 3200);
+    }
+    setTimeout(parpadear, 1400);
+    return { abrir: abrir, gesto: gesto };
+  })();
+  Voz.alMover(Lupi.abrir);
+
+  /* ===== Lupi habla: escribe las frases en el bocadillo y las dice ===== */
+  var ultimo = null;
+  function marcar(n){ var ps = $('lineas').children, i; for (i = 0; i < ps.length; i++) ps[i].classList.toggle('sonando', i === n); }
+  function hablar(frases, gesto){
+    ultimo = frases;
+    var caja = $('lineas');
+    caja.innerHTML = '';
+    frases.forEach(function(f){ var p = el('p', 'il-linea ' + f.l); p.lang = f.l; p.textContent = f.t; caja.appendChild(p); });
+    if (gesto) Lupi.gesto(gesto);
+    return Voz.decir(frases, { ritmo: ritmo(), alCambiar: marcar });
+  }
+  function callar(){ Voz.parar(); marcar(-1); }
+
+  /* ===== Menú y lo que hay dentro de cada puerta ===== */
+  var puertaAbierta = null;
+  function boton(cls, em, fuerte, sub, alTocar){
+    var b = el('button', cls);
+    b.type = 'button';
+    b.innerHTML = '<span class="em" aria-hidden="true">' + em + '</span><span class="tx"><b>' + esc(fuerte) + '</b><span class="sub">' + esc(sub) + '</span></span>';
+    b.addEventListener('click', function(){ alTocar(b); });
+    return b;
+  }
+  /* Marca el nivel o el curso que le toca al niño, con una etiqueta encima del nombre */
+  function destacar(b, etiqueta){
+    var tx = b.querySelector('.tx');
+    b.classList.add('tuyo');
+    tx.insertBefore(el('span', 'il-chip', etiqueta), tx.firstChild);
+  }
+  var PANELES = {
+    niveles: function(c){
+      var mio = ficha ? ficha.nivel : 0, l = el('div', 'il-lista');
+      NIVELES.forEach(function(n, i){
+        var b = boton('il-item', String(i + 1), n.es, n.txt, function(){
+          hablar([{ t: n.en + '.', l: 'en' }, { t: n.es + '. ' + n.txt, l: 'es' }], i === mio ? 'bien' : 'pensar');
+        });
+        if (i === mio) destacar(b, 'Empieza aquí');
+        l.appendChild(b);
+      });
+      c.appendChild(l);
+      c.appendChild(el('p', 'il-nota', 'Las lecciones de cada nivel llegan muy pronto.'));
+    },
+    temas: function(c){
+      var r = el('div', 'il-rejilla');
+      TEMAS.forEach(function(t){
+        r.appendChild(boton('il-tema', t[0], t[2], t[1], function(b){
+          b.classList.add('dicho');
+          hablar([{ t: t[2] + '!', l: 'en' }, { t: t[1] + '.', l: 'es' }], 'animo');
+        }));
+      });
+      c.appendChild(r);
+      c.appendChild(el('p', 'il-nota', 'Toca un tema para oír cómo se dice. Las lecciones de cada tema llegan muy pronto.'));
+    },
+    cursos: function(c){
+      var mio = ficha ? cursoDe(ficha.edad) : -1, l = el('div', 'il-lista');
+      CURSOS.forEach(function(k, i){
+        var b = boton('il-item', '🎒', k.es, k.txt, function(){
+          hablar([{ t: k.en + '.', l: 'en' }, { t: k.es + '. ' + k.txt + '.', l: 'es' }], i === mio ? 'bien' : 'pensar');
+        });
+        if (i === mio) destacar(b, 'Tu curso');
+        l.appendChild(b);
+      });
+      c.appendChild(l);
+      c.appendChild(el('p', 'il-nota', 'Cada curso tendrá sus lecciones en orden. Llegan muy pronto.'));
+    },
+    trabajos: function(c){
+      var l = el('div', 'il-lista');
+      TRABAJOS.forEach(function(t){
+        l.appendChild(boton('il-item', t[0], t[1], t[2], function(){ hablar([{ t: t[2] + '.', l: 'en' }, { t: t[1] + '.', l: 'es' }], 'animo'); }));
+      });
+      c.appendChild(l);
+      c.appendChild(el('p', 'il-nota', 'Los trabajos llegan muy pronto.'));
+    },
+    habla: function(c){
+      c.appendChild(el('div', 'il-pronto',
+        '<div><span class="em" aria-hidden="true">🎤</span><b>Hablar</b><span>con el micrófono</span></div>' +
+        '<div><span class="em" aria-hidden="true">⌨️</span><b>Escribir</b><span>con el teclado</span></div>'));
+      c.appendChild(el('p', 'il-nota', 'Muy pronto podrás hablar con Lupi o escribirle, y te contestará en inglés o en español.'));
+    }
+  };
+  function pintarMenu(){
+    var m = $('vMenu');
+    m.innerHTML = '';
+    PUERTAS.forEach(function(p, i){
+      var b = el('button', 'il-puerta' + (i === PUERTAS.length - 1 ? ' ancha' : ''));
+      b.type = 'button';
+      b.innerHTML = '<span class="il-disco" style="background:' + p.color + '" aria-hidden="true">' + p.emoji + '</span>' +
+        '<span><span class="il-pn">' + esc(p.es) + '</span><span class="il-pe" lang="en">' + esc(p.en) + '</span></span>';
+      b.addEventListener('click', function(){ abrirPuerta(p, true); });
+      m.appendChild(b);
+    });
+  }
+  function abrirPuerta(p, conVoz){
+    puertaAbierta = p;
+    $('vMenu').hidden = true; $('vPanel').hidden = false;
+    $('panelTitulo').innerHTML = esc(p.es) + ' <small lang="en">' + esc(p.en) + '</small>';
+    var c = $('panelCuerpo');
+    c.innerHTML = '';
+    PANELES[p.id](c);
+    if (conVoz){ hablar(p.dice, p.gesto); $('btnVolver').focus(); try { window.scrollTo(0, 0); } catch (e) {} }
+  }
+  function volver(){
+    if (!puertaAbierta) return;
+    puertaAbierta = null; callar();
+    $('vPanel').hidden = true; $('vMenu').hidden = false;
+  }
+
+  /* ===== Empezar ===== */
+  var empezado = false;
+  function saludo(){ var h = new Date().getHours(); return h < 12 ? 'Good morning' : h < 19 ? 'Good afternoon' : 'Good evening'; }
+  function empezar(){
+    Voz.desbloquear();
+    $('toca').hidden = true; $('fichaVelo').hidden = true; empezado = true;
+    hablar([{ t: saludo() + (ficha.apodo ? ', ' + ficha.apodo : '') + '!', l: 'en' }, { t: "I'm Lupi.", l: 'en' },
+            { t: 'Soy Lupi. ¡Vamos a aprender inglés!', l: 'es' }], 'saludo');
+  }
+
+  /* ===== Ficha y ajustes ===== */
+  var edadElegida = 0;
+  function marcarEdad(){
+    var bs = $('edades').children, i;
+    for (i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', Number(bs[i].getAttribute('data-edad')) === edadElegida ? 'true' : 'false');
+    $('fichaOk').disabled = !edadElegida;
+  }
+  (function(){
+    var e, b;
+    for (e = 3; e <= 14; e++){
+      b = el('button', 'il-edad');
+      b.type = 'button'; b.textContent = e === 14 ? '14+' : String(e);
+      b.setAttribute('data-edad', e); b.setAttribute('aria-label', e === 14 ? '14 años o más' : e + ' años');
+      $('edades').appendChild(b);
+    }
+    $('edades').addEventListener('click', function(ev){
+      var t = ev.target.closest ? ev.target.closest('[data-edad]') : null;
+      if (!t) return;
+      edadElegida = Number(t.getAttribute('data-edad')); marcarEdad();
+    });
+  })();
+  function infoVoces(){
+    var i = Voz.informe();
+    $('vocesInfo').textContent = !i.hay
+      ? 'Este aparato no tiene voz propia. Lupi enseña el texto y mueve la boca, pero no suena hasta que tenga su voz grabada.'
+      : 'Voz de este aparato en inglés: ' + (i.en || 'no hay') + '. En español: ' + (i.es || 'no hay') + '. Frases con la voz grabada de Lupi: ' + i.grabadas + '.';
+  }
+  function abrirFicha(ajustes){
+    $('fichaTitulo').textContent = ajustes ? 'Ajustes' : 'Antes de empezar';
+    $('fichaAviso').textContent = ajustes ? 'Esta parte es para personas mayores.' : 'Esto lo rellena una persona mayor, solo la primera vez.';
+    $('fichaCerrar').hidden = !ajustes; $('pruebas').hidden = !ajustes;
+    $('fichaOk').textContent = ajustes ? 'Guardar' : 'Empezar';
+    $('apodo').value = ficha ? ficha.apodo : nombreDeLaPortada();
+    edadElegida = ficha ? ficha.edad : 0; marcarEdad();
+    $('fichaVelo').className = 'il-velo' + (ajustes ? ' lado' : '');
+    if (ajustes) infoVoces();
+    $('fichaVelo').hidden = false;
+  }
+  $('fichaForm').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    if (!edadElegida) return;
+    var apodo = $('apodo').value.replace(/\s+/g, ' ').trim().slice(0, 16);
+    var hoy = window.LupiScore ? window.LupiScore.dateKey(new Date()) : '';
+    ficha = { v: 1, apodo: apodo, edad: edadElegida,
+              nivel: ficha && ficha.edad === edadElegida ? ficha.nivel : nivelInicial(edadElegida),
+              creado: ficha && ficha.creado ? ficha.creado : hoy };
+    guardarFicha();
+    if (!empezado) return empezar();
+    $('fichaVelo').hidden = true;
+    if (puertaAbierta) abrirPuerta(puertaAbierta, false);
+    hablar([{ t: 'OK!', l: 'en' }, { t: 'Guardado.', l: 'es' }], 'bien');
+  });
+  $('pruebas').addEventListener('click', function(ev){
+    var b = ev.target.closest ? ev.target.closest('[data-prueba]') : null, q;
+    if (!b) return;
+    Voz.desbloquear();
+    q = b.getAttribute('data-prueba');
+    if (q === 'en') hablar([{ t: 'Hello! How are you today?', l: 'en' }], 'saludo');
+    else if (q === 'es') hablar([{ t: '¡Hola! ¿Qué tal estás hoy?', l: 'es' }], 'saludo');
+    else hablar([{ t: 'Sonido de prueba grabado.', l: 'es', archivo: 'ingles/audio/prueba.wav' }], 'bien');
+    setTimeout(infoVoces, 500);
+  });
+  $('btnBorrar').addEventListener('click', function(){
+    if (!window.confirm('¿Borrar el apodo, la edad y el nivel de inglés de este aparato? Las estrellas no se tocan.')) return;
+    try { localStorage.removeItem(CLAVE); } catch (e) {}
+    location.reload();
+  });
+
+  /* ===== Botones ===== */
+  var turnoFrase = 0;
+  $('btnLupi').addEventListener('click', function(){
+    if (!empezado) return;
+    var f = FRASES[turnoFrase++ % FRASES.length];
+    hablar(f.dice, f.gesto);
+  });
+  $('btnRepetir').addEventListener('click', function(){ if (empezado && ultimo) hablar(ultimo); });
+  $('btnVolver').addEventListener('click', volver);
+  $('btnAjustes').addEventListener('click', function(){ abrirFicha(true); });
+  $('fichaCerrar').addEventListener('click', function(){ $('fichaVelo').hidden = true; });
+  $('btnToca').addEventListener('click', empezar);
+  document.addEventListener('keydown', function(ev){
+    if (ev.key !== 'Escape') return;
+    if (!$('fichaVelo').hidden && ficha) $('fichaVelo').hidden = true; else volver();
+  });
+
+  pintarMenu();
+  Voz.cargarIndice();
+  if (ficha) $('toca').hidden = false; else abrirFicha(false);
+  /* El tiempo de uso cuenta como en el resto de juegos de Aprende con Lupi */
+  if (window.LupiScore) window.LupiScore.startTimer('ingles', function(){ return empezado; });
+})();
+</script>
+</body>
+</html>

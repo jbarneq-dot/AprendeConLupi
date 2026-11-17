@@ -1,0 +1,13 @@
+# Claves y ajustes privados: nunca se suben
+.env
+.env.*
+.dev.vars
+
+# Carpetas de herramientas
+node_modules/
+.wrangler/
+
+# Archivos del sistema
+Thumbs.db
+desktop.ini
+.DS_Store
