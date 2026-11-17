@@ -985,8 +985,7 @@
   /* ===== Cerebro: la charla libre pasa por el intermediario, que es quien habla con la inteligencia artificial ===== */
   var Cerebro = (function(){
     /* Dirección del intermediario. En las pruebas en el propio equipo se usa el de pruebas; en la web, el de Cloudflare cuando esté puesto. */
-    var enPruebas = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-    var DIRECCION = enPruebas ? '/api' : '';
+    var DIRECCION = 'https://lupi-intermediario.aprendeconlupi.workers.dev';
     function preguntar(texto, memoria){
       if (!DIRECCION) return Promise.reject({ mensaje: 'La charla libre todavía no está activada.' });
       return fetch(DIRECCION + '/hablar', {
