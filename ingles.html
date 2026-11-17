@@ -295,6 +295,11 @@
     <p class="il-nota">Con un apodo basta. No escribas apellidos.</p>
     <p class="il-campo" id="edadTitulo">Edad</p>
     <div class="il-edades" id="edades" role="group" aria-labelledby="edadTitulo"></div>
+    <div id="soloAjustes" hidden>
+      <label class="il-campo" for="codigo">Código para la charla libre</label>
+      <input class="il-input" id="codigo" name="codigo" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">
+      <p class="il-nota">Lo da quien invita al niño. Sin código, Lupi no contesta a las preguntas libres.</p>
+    </div>
     <div class="il-pie"><button type="submit" class="il-boton" id="fichaOk" disabled>Empezar</button></div>
     <p class="il-nota">El apodo y la edad se guardan solo en este aparato.</p>
     <div id="pruebas" hidden>
@@ -452,7 +457,7 @@
   function nivelInicial(edad){ return edad <= 8 ? 0 : edad <= 11 ? 1 : 2; }
   function cursoDe(edad){ return edad <= 5 ? 0 : edad <= 7 ? 1 : edad <= 9 ? 2 : edad <= 11 ? 3 : 4; }
   /* Los más pequeños oyen a Lupi más despacio */
-  function ritmo(){ var e = ficha ? ficha.edad : 8; return e <= 5 ? 0.82 : e <= 8 ? 0.9 : 1; }
+  function ritmo(){ var e = ficha ? ficha.edad : 8; return e <= 5 ? 0.7 : e <= 8 ? 0.75 : e <= 11 ? 0.8 : 0.85; }
   function hoy(){ return window.LupiScore ? window.LupiScore.dateKey(new Date()) : new Date().toISOString().slice(0, 10); }
   var ficha = leerFicha();
 
@@ -595,7 +600,7 @@
         if (op.alCambiar) op.alCambiar(n);
         var archivo = f.archivo || (f.id && grabados[f.id]);
         var p = archivo ? sonarArchivo(archivo, miTurno).catch(function(){ return sonarVoz(f.t, f.l, miTurno); }) : sonarVoz(f.t, f.l, miTurno);
-        return p.then(function(){ return new Promise(function(ok){ setTimeout(ok, 160); }); }).then(siguiente);
+        return p.then(function(){ return new Promise(function(ok){ setTimeout(ok, 280); }); }).then(siguiente);
       }
       return Promise.resolve().then(siguiente);
     }
@@ -676,7 +681,7 @@
       if (!SR) return false;
       cancelar();
       r = new SR();
-      r.lang = 'en-GB'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 4;
+      r.lang = op.idioma === 'es' ? 'es-ES' : 'en-GB'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 4;
       r.onresult = function(ev){
         var res = ev.results[ev.results.length - 1], alts = [], k;
         for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript) alts.push(res[k].transcript);
@@ -748,6 +753,11 @@
   ]);
   var BEBIDAS = grupo([['water', '💧', 'agua'], ['milk', '🥛', 'leche'], ['juice', '🍊', 'zumo', 'jugo']]);
   var ADIOS = grupo([['goodbye', '👋', 'adiós', 'hasta luego|hasta pronto|chao', 'bye|bye bye|good bye|see you']]);
+  var NINOS = grupo([['boy', '👦', 'niño', 'chico'], ['girl', '👧', 'niña', 'chica']]);
+  var TEMPS = grupo([['cold', '❄️', 'frío', 'fría'], ['hot', '🔥', 'caliente']]);
+  /* frases para repetir con Lupi */
+  var BUENOS = grupo([['good morning', '🌞', 'buenos días', '', 'morning']]);
+  var GRACIAS = grupo([['thank you', '🙏', 'gracias', '', 'thanks|thank you very much']]);
   var NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen',
              'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'];
   var NUM_ES = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce',
@@ -784,6 +794,10 @@
         modelo: 'I am …', yo: 'I am eight.', tipo: 'numero', min: 2, max: 20,
         frase: function(w){ return 'I am ' + w + ' years old.'; },
         r: function(v){ return [mayus(NUM[v] || String(v)) + '! Great!', '¡' + mayus(NUM_ES[v] || String(v)) + ' años! ¡Genial!']; } },
+      { q: 'Are you a boy or a girl?', es: '¿Eres un niño o una niña?', ayuda: '{Boy} es niño y {girl} es niña. Puedes contestar: {I am a boy.} O: {I am a girl.}',
+        modelo: 'I am a …', yo: 'I am a girl.', tipo: 'opcion', grupo: NINOS,
+        frase: function(w){ return 'I am a ' + w + '.'; },
+        r: function(v){ return v === 'girl' ? ['A girl! Me too!', '¡Una niña! ¡Yo también!'] : ['A boy! I am a girl.', '¡Un niño! Yo soy una niña.']; } },
       { q: 'How are you today?', es: '¿Cómo estás hoy?', ayuda: 'Te pregunto cómo te encuentras. Puedes contestar: {I am happy. I am fine. I am tired.}',
         modelo: 'I am …', yo: 'I am happy.', tipo: 'opcion', grupo: ESTADOS,
         frase: function(w){ return 'I am ' + w + '.'; },
@@ -793,6 +807,12 @@
             : v === 'hungry' ? ['Me too! I like food.', '¡Yo también! Me gusta comer.']
             : ['Oh no. I hope you feel better soon.', 'Vaya. Espero que estés mejor pronto.'];
         } },
+      { q: 'Repeat after me: Good morning!', es: 'Repite conmigo: ¡Buenos días!', ayuda: 'Solo tienes que repetir lo que digo: {Good morning!}',
+        modelo: 'Good morning!', sol: 'Good morning!', tipo: 'opcion', grupo: BUENOS,
+        r: function(){ return ['Good morning! Very good!', '¡Buenos días! ¡Muy bien!']; } },
+      { q: 'Do you like school?', es: '¿Te gusta el colegio?', ayuda: "Te pregunto si te gusta el colegio. Contesta: {Yes, I do.} O: {No, I don't.}",
+        modelo: "Yes, I do. / No, I don't.", yo: 'Yes, I do.', tipo: 'sino',
+        r: function(v){ return v ? ['Great! School is fun.', '¡Genial! El colegio es divertido.'] : ['Oh! I like school.', '¡Oh! A mí sí me gusta.']; } },
       { q: "It's time to go. Say goodbye!", es: 'Es hora de irse. ¡Di adiós!', ayuda: 'Para despedirte di: {Goodbye.}',
         modelo: 'Goodbye!', yo: 'Goodbye!', tipo: 'opcion', grupo: ADIOS,
         r: function(v, d){ return ['Bye-bye' + (d.nombre ? ', ' + d.nombre : '') + '! See you soon!', '¡Adiós! ¡Hasta pronto!']; } }
@@ -809,7 +829,11 @@
       pasoColor('What colour is the sky?', '¿De qué color es el cielo?', '{Sky} es el cielo. Di su color en inglés.', 'The sky', 'blue',
         ['blue', 'green', 'yellow', 'brown'], 'El cielo es azul.'),
       pasoColor('What colour is my T-shirt?', '¿De qué color es mi camiseta?', '{T-shirt} es la camiseta. Mira la mía y di su color en inglés.', 'My T-shirt', 'white',
-        ['white', 'black', 'red', 'blue'], 'Mi camiseta es blanca.', null, 'Your T-shirt')
+        ['white', 'black', 'red', 'blue'], 'Mi camiseta es blanca.', null, 'Your T-shirt'),
+      pasoColor('What colour is a banana?', '¿De qué color es un plátano?', '{Banana} es un plátano. Di su color en inglés.', 'A banana', 'yellow',
+        ['yellow', 'red', 'blue', 'white'], 'El plátano es amarillo.'),
+      pasoColor('What colour is my hair?', '¿De qué color es mi pelo?', '{Hair} es el pelo. Mira el mío y di su color en inglés.', 'My hair', 'brown',
+        ['brown', 'green', 'pink', 'white'], 'Mi pelo es marrón.', ['black'], 'Your hair')
     ] },
     { id: 'animals', em: '🐶', en: 'Animals', es: 'Los animales', pasos: [
       { q: "What's your favourite animal?", es: '¿Cuál es tu animal favorito?', ayuda: 'Te pregunto qué animal te gusta más. Puedes contestar: {My favourite animal is the…} y el animal.',
@@ -833,7 +857,17 @@
         modelo: 'A … can fly.', sol: 'A bird can fly.', tipo: 'opcion', grupo: ANIMALES, bien: ['bird'], ops: ['bird', 'fish'],
         frase: function(w){ return 'A ' + w + ' can fly.'; },
         r: function(){ return ['Yes! A bird can fly.', '¡Sí! Un pájaro puede volar.']; },
-        mal: function(){ return ['A bird can fly. A fish can swim.', 'El pájaro vuela. El pez nada.']; } }
+        mal: function(){ return ['A bird can fly. A fish can swim.', 'El pájaro vuela. El pez nada.']; } },
+      { q: 'Which animal says woof: a dog or a cat?', es: '¿Qué animal dice guau: un perro o un gato?', ayuda: '{Woof} es guau. Di cuál es el animal que ladra.',
+        modelo: 'A … says woof.', sol: 'A dog says woof.', tipo: 'opcion', grupo: ANIMALES, bien: ['dog'], ops: ['dog', 'cat'],
+        frase: function(w){ return 'A ' + w + ' says woof.'; },
+        r: function(){ return ['Yes! A dog says woof.', '¡Sí! El perro dice guau.']; },
+        mal: function(){ return ['A dog says woof. A cat says meow.', 'El perro dice guau. El gato dice miau.']; } },
+      { q: 'Which animal lives in water: a fish or a horse?', es: '¿Qué animal vive en el agua: un pez o un caballo?', ayuda: '{Water} es agua. Di cuál es el animal que vive en el agua.',
+        modelo: 'A … lives in water.', sol: 'A fish lives in water.', tipo: 'opcion', grupo: ANIMALES, bien: ['fish'], ops: ['fish', 'horse'],
+        frase: function(w){ return 'A ' + w + ' lives in water.'; },
+        r: function(){ return ['Yes! A fish lives in water.', '¡Sí! El pez vive en el agua.']; },
+        mal: function(){ return ['A fish lives in water. A horse lives on land.', 'El pez vive en el agua. El caballo vive en la tierra.']; } }
     ] },
     { id: 'food', em: '🍎', en: 'Food', es: 'La comida', pasos: [
       { q: "What's your favourite food?", es: '¿Cuál es tu comida favorita?', ayuda: 'Te pregunto qué comida te gusta más. Puedes contestar: {My favourite food is…} y la comida.',
@@ -849,7 +883,18 @@
         r: function(v){ return [mayus(v) + '! Very good.', '¡Muy bien!']; } },
       { q: 'Are you hungry now?', es: '¿Tienes hambre ahora?', ayuda: "{Hungry} significa con hambre. Contesta: {Yes, I am.} O: {No, I'm not.}",
         modelo: "Yes, I am. / No, I'm not.", yo: 'Yes, I am.', tipo: 'sino',
-        r: function(v){ return v ? ["Me too! Let's eat soon.", '¡Yo también! Vamos a comer pronto.'] : ['OK! Maybe later.', '¡Vale! Quizá luego.']; } }
+        r: function(v){ return v ? ["Me too! Let's eat soon.", '¡Yo también! Vamos a comer pronto.'] : ['OK! Maybe later.', '¡Vale! Quizá luego.']; } },
+      { q: 'Do you like pizza?', es: '¿Te gusta la pizza?', ayuda: "Te pregunto si te gusta la pizza. Contesta: {Yes, I do.} O: {No, I don't.}",
+        modelo: "Yes, I do. / No, I don't.", yo: 'Yes, I do.', tipo: 'sino',
+        r: function(v){ return v ? ['Me too! I love pizza.', '¡A mí también! Me encanta la pizza.'] : ['No? OK!', '¿No? ¡Vale!']; } },
+      { q: 'Is ice cream hot or cold?', es: '¿El helado está caliente o frío?', ayuda: '{Hot} es caliente y {cold} es frío. Di cómo está el helado.',
+        modelo: 'Ice cream is …', sol: 'Ice cream is cold.', tipo: 'opcion', grupo: TEMPS, bien: ['cold'], ops: ['cold', 'hot'],
+        frase: function(w){ return 'Ice cream is ' + w + '.'; },
+        r: function(){ return ['Yes! Ice cream is cold.', '¡Sí! El helado está frío.']; },
+        mal: function(){ return ['No. Ice cream is cold.', 'No. El helado está frío.']; } },
+      { q: 'Repeat after me: Thank you!', es: 'Repite conmigo: ¡Gracias!', ayuda: 'Solo tienes que repetir lo que digo: {Thank you!}',
+        modelo: 'Thank you!', sol: 'Thank you!', tipo: 'opcion', grupo: GRACIAS,
+        r: function(){ return ["You're welcome! Very good!", '¡De nada! ¡Muy bien!']; } }
     ] },
     { id: 'numbers', em: '🔢', en: 'Numbers', es: 'Los números', pasos: [
       pasoCuantos('How many eyes do you have?', '¿Cuántos ojos tienes?', '{How many} significa cuántos. Cuenta tus ojos y di el número en inglés.',
@@ -859,7 +904,15 @@
       pasoCuantos('How many fingers do you have?', '¿Cuántos dedos tienes en las manos?', '{Fingers} son los dedos de las manos. Cuéntalos y di el número en inglés.',
         10, [5, 8, 10, 12], 'You have ten fingers.', 'fingers', 'dedos'),
       pasoCuantos('How many days are there in a week?', '¿Cuántos días tiene una semana?', '{Week} es la semana. Di cuántos días tiene, en inglés.',
-        7, [5, 6, 7, 10], 'A week has seven days.', 'days', 'días')
+        7, [5, 6, 7, 10], 'A week has seven days.', 'days', 'días'),
+      pasoCuantos('How many ears do you have?', '¿Cuántas orejas tienes?', '{Ears} son las orejas. Cuenta las tuyas y di el número en inglés.',
+        2, [1, 2, 3, 4], 'You have two ears.', 'ears', 'orejas'),
+      pasoCuantos('How many months are there in a year?', '¿Cuántos meses tiene un año?', '{Months} son los meses y {year} es el año. Di cuántos meses tiene un año, en inglés.',
+        12, [10, 11, 12, 14], 'A year has twelve months.', 'months', 'meses'),
+      { q: 'What number comes after nine?', es: '¿Qué número va después del nueve?', ayuda: '{After} significa después de. Di en inglés el número que va después del nueve.',
+        modelo: '…', sol: 'Ten comes after nine.', tipo: 'numero', exacto: 10, ops: [8, 10, 11, 12],
+        r: function(){ return ['Yes! Ten comes after nine.', '¡Sí! Después del nueve va el diez.']; },
+        mal: function(v){ return ['Not ' + (NUM[v] || v) + '. Ten comes after nine.', 'No. Después del nueve va el diez.']; } }
     ] }
   ];
 
@@ -874,9 +927,13 @@
    "can=poder;fly=volar;swim=nadar;food=comida;yummy=qué rico;me=yo · a mí;good=bueno;for=para;drink=beber;hungry=con hambre;now=ahora;let's=vamos a;" +
    "eat=comer;ok=vale;many=muchos · how many = cuántos;eyes=ojos;legs=patas · piernas;does=hace · en las preguntas no se traduce;fingers=dedos;" +
    "days=días;there=allí · there are = hay;in=en;week=semana;english=inglés;we=nosotros;well=bien · well done = muy bien;done=hecho;did=hiciste;" +
-   "whole=entera;sentence=frase;perfect=perfecto;together=juntos;listen=escucha;on=adelante;years=años;don't=no;fish=pez · pescado;nope=no")
+   "whole=entera;sentence=frase;perfect=perfecto;together=juntos;listen=escucha;on=adelante;years=años;don't=no;fish=pez · pescado;nope=no;" +
+   "boy=niño;girl=niña;morning=mañana · good morning = buenos días;repeat=repite;after=después de · repeat after me = repite conmigo;school=colegio;" +
+   "fun=divertido;banana=plátano;hair=pelo;says=dice;woof=guau;meow=miau;lives=vive;land=tierra;hot=caliente;cold=frío;ice=hielo · ice cream = helado;" +
+   "cream=crema · ice cream = helado;thank=gracias · thank you = gracias;welcome=bienvenido · you're welcome = de nada;you're=tú eres · you're welcome = de nada;" +
+   "ears=orejas;months=meses;year=año;number=número;comes=viene · va;ask=preguntar;anything=cualquier cosa;water=agua")
     .split(';').forEach(function(x){ var i = x.indexOf('='); GLOSA[x.slice(0, i)] = x.slice(i + 1); });
-  [COLORES, ANIMALES, ESTADOS, COMIDAS, BEBIDAS, ADIOS].forEach(function(g){ g.forEach(function(o){ if (!GLOSA[o.v]) GLOSA[o.v] = o.es; }); });
+  [COLORES, ANIMALES, ESTADOS, COMIDAS, BEBIDAS, ADIOS, NINOS, TEMPS].forEach(function(g){ g.forEach(function(o){ if (!GLOSA[o.v]) GLOSA[o.v] = o.es; }); });
   NUM.forEach(function(w, i){ if (!GLOSA[w]) GLOSA[w] = NUM_ES[i]; });
 
   function leerNumero(t){
@@ -925,13 +982,37 @@
     return enEspa ? { que: 'es', v: enEspa.v, dicho: enEspa.es } : { que: 'nada' };
   }
 
+  /* ===== Cerebro: la charla libre pasa por el intermediario, que es quien habla con la inteligencia artificial ===== */
+  var Cerebro = (function(){
+    /* Dirección del intermediario. En las pruebas en el propio equipo se usa el de pruebas; en la web, el de Cloudflare cuando esté puesto. */
+    var enPruebas = location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    var DIRECCION = enPruebas ? '/api' : '';
+    function preguntar(texto, memoria){
+      if (!DIRECCION) return Promise.reject({ mensaje: 'La charla libre todavía no está activada.' });
+      return fetch(DIRECCION + '/hablar', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: ficha.codigo || '', edad: ficha.edad, nivel: ficha.nivel, apodo: ficha.apodo,
+                               bilingue: ficha.bilingue !== false, memoria: memoria, texto: texto })
+      }).then(function(r){
+        return r.json().then(function(j){
+          if (!r.ok || !j || !j.en) throw { mensaje: j && j.mensaje };
+          return j;
+        }, function(){ throw { mensaje: '' }; });
+      });
+    }
+    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar };
+  })();
+  var LIBRE = { id: 'libre', libre: true, en: 'Ask me anything', es: 'Pregúntame lo que quieras', pasos: [] };
+
   /* ===== Habla con Lupi: el motor de la conversación ===== */
   var Charla = (function(){
     var escena = null, n = -1, paso = null, txtQ = '', fase = '', fallos = 0, ayudado = false, espera = null, d = {}, ganadas = 0, lento = false, vivo = 0;
     var hilo, glosa, pista, ops, entrada, micro, campo, ayudas, estado, puntos, globoQ = null;
+    var libre = false, memoria = [], idiomaMicro = 'es';   /* charla libre: lo que se lleva hablado y en qué idioma habla el niño al micrófono */
 
-    function bilingue(){ return ficha.edad <= 5; }   /* a los más pequeños Lupi les habla en los dos idiomas */
-    function mayor(){ return ficha.edad >= 9; }      /* a los mayores les pide la frase entera */
+    function bilingue(){ return ficha.bilingue !== false; }   /* Lupi lo dice también en español, salvo que el niño lo quite */
+    function faciles(){ return ficha.edad <= 8; }             /* a los pequeños se les enseñan siempre respuestas para tocar */
+    function mayor(){ return ficha.edad >= 9; }               /* a los mayores les pide la frase entera */
     function enIngles(v){ return typeof v === 'number' ? (NUM[v] || String(v)) : v === true ? 'yes' : v === false ? 'no' : String(v); }
     function decir(frases, gesto, factor){ return hablar(frases, gesto, (lento ? 0.78 : 1) * (factor || 1)); }
     /* Sigue con lo siguiente cuando Lupi ha terminado de hablar, aunque la hayan cortado a media frase */
@@ -983,6 +1064,7 @@
       hablar(es ? [{ t: w, l: 'en' }, { t: es.split(' · ')[0], l: 'es' }] : [{ t: w, l: 'en' }], '', 0.85);
     }
     function pintarPuntos(){
+      puntos.hidden = libre;
       puntos.innerHTML = '';
       escena.pasos.forEach(function(x, i){ puntos.appendChild(el('i', i < n ? 'ya' : i === n ? 'aqui' : '')); });
       puntos.setAttribute('aria-label', 'Pregunta ' + Math.min(n + 1, escena.pasos.length) + ' de ' + escena.pasos.length);
@@ -1020,7 +1102,8 @@
       estado.textContent = Oido.disponible() ? '' : 'En este navegador Lupi no puede oírte. Escribe o toca la respuesta.';
       globoQ = globo('lupi', txtQ, paso.es);
       frases = [{ t: txtQ, l: 'en' }];
-      if (bilingue()){ frases.push({ t: paso.es, l: 'es' }); mostrarFichas(); }
+      if (bilingue()) frases.push({ t: paso.es, l: 'es' });
+      if (faciles()) mostrarFichas();
       decir(frases, n === 0 ? 'saludo' : '');
     }
     function siguiente(){
@@ -1080,7 +1163,7 @@
         globo('lupi', mayus(en) + '! Now say the whole sentence.', '¡' + mayus(en) + '! Ahora di la frase entera.');
         return decir([{ t: mayus(en) + '! Now say the whole sentence.', l: 'en' }, { t: espera.frase, l: 'en' }], 'animo');
       }
-      acierto(v, (!!r.toque && !bilingue()) || !!espera);
+      acierto(v, (!!r.toque && !faciles()) || !!espera);
     }
     /* textos: lo que ha escrito el niño, o las frases que ha podido decir según el micrófono */
     function contestar(textos){
@@ -1088,6 +1171,7 @@
       if (fase === 'reaccion'){ Voz.parar(); return; }   /* corta lo que Lupi está diciendo y pasa a lo siguiente */
       if (fase !== 'pregunta') return;
       callar();
+      if (libre){ globo('tu', textos[0]); return pensar(textos[0]); }
       if (espera && espera.tipo === 'frase'){
         v = espera.v; fr = espera.frase; x = limpio(enIngles(v));
         bien = textos.some(function(t){ t = limpio(t); return t.split(' ').length >= 3 && dentro(t, x) >= 0; });
@@ -1113,6 +1197,7 @@
     /* «No lo entiendo»: Lupi lo dice en español, lo explica y repite la pregunta en inglés más despacio */
     function noEntiendo(){
       if (fase !== 'pregunta') return;
+      if (libre){ callar(); globo('tu', 'No lo entiendo'); return pensar('No lo entiendo. Explícamelo otra vez con palabras más fáciles.'); }
       ayudado = true;
       if (espera && espera.tipo === 'frase') return decir([{ t: 'Di la frase entera, como yo.', l: 'es' }, { t: espera.frase, l: 'en' }], 'pensar', 0.85);
       if (espera && espera.tipo === 'ingles') return decir([{ t: 'Dilo en inglés, como yo.', l: 'es' }, { t: enIngles(espera.v), l: 'en' }], 'pensar', 0.85);
@@ -1124,7 +1209,7 @@
     function oyendo(si){
       micro.classList.toggle('oyendo', si);
       micro.setAttribute('aria-pressed', si ? 'true' : 'false');
-      estado.textContent = si ? 'Te escucho… Habla en inglés. Pulsa otra vez cuando termines.' : '';
+      estado.textContent = !si ? '' : libre ? 'Te escucho… Pulsa otra vez cuando termines.' : 'Te escucho… Habla en inglés. Pulsa otra vez cuando termines.';
       Lupi.gesto(si ? 'escuchar' : '', 0);
     }
     function alMicro(){
@@ -1133,6 +1218,7 @@
       if (Oido.activo()){ Oido.terminar(); return; }
       callar(); Voz.desbloquear();
       var abierto = Oido.escuchar({
+        idioma: libre ? idiomaMicro : 'en',
         alOir: function(t){ campo.value = t; },
         alFinal: function(frases){ oyendo(false); campo.value = ''; contestar(frases); },
         alFallo: function(motivo){
@@ -1171,7 +1257,7 @@
     function abrir(e){
       var c = $('panelCuerpo'), enviar, b;
       cerrar();
-      escena = e; n = -1; d = {}; ganadas = 0;
+      escena = e; n = -1; d = {}; ganadas = 0; libre = !!e.libre; memoria = [];
       $('panelTitulo').innerHTML = esc(e.en) + ' <small>' + esc(e.es) + '</small>';
       $('btnVolver').textContent = '← Atrás';
       c.innerHTML = '';
@@ -1181,21 +1267,31 @@
       ops = el('div', 'il-ops'); ops.hidden = true;
       entrada = el('form', 'il-entrada'); entrada.setAttribute('autocomplete', 'off');
       micro = el('button', 'il-micro', '🎤'); micro.type = 'button'; micro.setAttribute('aria-label', 'Hablar con el micrófono');
-      campo = el('input', 'il-input'); campo.maxLength = 80;
-      campo.setAttribute('placeholder', 'Escribe aquí en inglés'); campo.setAttribute('aria-label', 'Escribe tu respuesta');
+      campo = el('input', 'il-input'); campo.maxLength = libre ? 200 : 80;
+      campo.setAttribute('placeholder', libre ? 'Escribe aquí, en español o en inglés' : 'Escribe aquí en inglés'); campo.setAttribute('aria-label', 'Escribe tu respuesta');
       campo.setAttribute('enterkeyhint', 'send'); campo.setAttribute('autocapitalize', 'off'); campo.setAttribute('autocorrect', 'off'); campo.setAttribute('spellcheck', 'false');
       enviar = el('button', 'il-enviar', '➤'); enviar.type = 'submit'; enviar.setAttribute('aria-label', 'Enviar');
       /* el micrófono va a la derecha: abajo a la izquierda está el botón de salir, que lo taparía en el móvil */
       entrada.appendChild(campo); entrada.appendChild(enviar);
       if (Oido.disponible()) entrada.appendChild(micro);
       ayudas = el('div', 'il-ayudas');
-      [['🤔 No lo entiendo', noEntiendo],
-       ['🔁 Repite', function(){ if (fase === 'pregunta') decir([{ t: actual(), l: 'en' }]); }],
-       ['🐢 Más despacio', function(ev){
-         lento = !lento; ev.currentTarget.setAttribute('aria-pressed', lento ? 'true' : 'false');
-         if (fase === 'pregunta') decir([{ t: actual(), l: 'en' }]);
-       }]].forEach(function(a){ b = el('button', 'il-ayuda', a[0]); b.type = 'button'; b.addEventListener('click', a[1]); ayudas.appendChild(b); });
-      b.setAttribute('aria-pressed', lento ? 'true' : 'false');
+      function ayuda(texto, alPulsar){ var x = el('button', 'il-ayuda', texto); x.type = 'button'; x.addEventListener('click', alPulsar); ayudas.appendChild(x); return x; }
+      ayuda('🤔 No lo entiendo', noEntiendo);
+      ayuda('🔁 Repite', function(){ if (fase === 'pregunta') decir([{ t: actual(), l: 'en' }]); });
+      ayuda('🐢 Más despacio', function(ev){
+        lento = !lento; ev.currentTarget.setAttribute('aria-pressed', lento ? 'true' : 'false');
+        if (fase === 'pregunta') decir([{ t: actual(), l: 'en' }]);
+      }).setAttribute('aria-pressed', lento ? 'true' : 'false');
+      /* Lupi lo dice todo en inglés y en español; con este botón el niño puede dejar solo el inglés */
+      ayuda(bilingue() ? '🔊 Inglés y español' : '🔊 Solo inglés', function(ev){
+        ficha.bilingue = !bilingue(); guardarFicha();
+        ev.currentTarget.textContent = bilingue() ? '🔊 Inglés y español' : '🔊 Solo inglés';
+      });
+      /* en la charla libre el niño puede hablar en español o en inglés: el micrófono necesita saber en cuál */
+      if (libre && Oido.disponible()) ayuda(idiomaMicro === 'es' ? '🎤 Hablo en español' : '🎤 I speak English', function(ev){
+        idiomaMicro = idiomaMicro === 'es' ? 'en' : 'es';
+        ev.currentTarget.textContent = idiomaMicro === 'es' ? '🎤 Hablo en español' : '🎤 I speak English';
+      });
       estado = el('p', 'il-estado');
       [puntos, hilo, glosa, pista, ops, entrada, ayudas, estado].forEach(function(x){ c.appendChild(x); });
       hilo.addEventListener('click', function(ev){
@@ -1218,9 +1314,36 @@
         contestar([t]);
       });
       try { window.scrollTo(0, 0); } catch (x) {}
-      siguiente();
+      if (libre) empezarLibre(); else siguiente();
     }
     function cerrar(){ vivo++; Oido.cancelar(); Lupi.gesto(''); escena = null; paso = null; fase = ''; }
+
+    /* ----- charla libre: el niño pregunta lo que quiera y contesta el cerebro ----- */
+    function empezarLibre(){
+      var en = 'Hello' + (ficha.apodo ? ', ' + ficha.apodo : '') + '! Ask me anything.', es = '¡Hola! Pregúntame lo que quieras, en español o en inglés.';
+      pintarPuntos(); fase = 'pregunta'; txtQ = en;
+      glosa.textContent = 'Lupi es un programa de inteligencia artificial, no una persona. A veces se equivoca.';
+      estado.textContent = Oido.disponible() ? '' : 'En este navegador Lupi no puede oírte. Escribe lo que quieras decirle.';
+      globoQ = globo('lupi', en, es);
+      decir(bilingue() ? [{ t: en, l: 'en' }, { t: es, l: 'es' }] : [{ t: en, l: 'en' }], 'saludo');
+    }
+    function pensar(texto){
+      var mio = ++vivo;
+      fase = 'pensando'; estado.textContent = 'Lupi está pensando…'; Lupi.gesto('pensar', 0);
+      Cerebro.preguntar(texto, memoria).then(function(r){
+        if (mio !== vivo) return;
+        memoria.push({ q: 'nino', t: texto }, { q: 'lupi', en: r.en, es: r.es || '' });
+        if (memoria.length > 12) memoria = memoria.slice(-12);
+        Lupi.gesto(''); estado.textContent = ''; fase = 'pregunta'; txtQ = r.en;
+        globoQ = globo('lupi', r.en, r.es);
+        decir(bilingue() && r.es ? [{ t: r.en, l: 'en' }, { t: r.es, l: 'es' }] : [{ t: r.en, l: 'en' }], r.gesto || '');
+      }, function(e){
+        if (mio !== vivo) return;
+        Lupi.gesto(''); fase = 'pregunta';
+        estado.textContent = (e && e.mensaje) || 'Lupi no ha podido contestar. Inténtalo otra vez.';
+        decir([{ t: 'Sorry!', l: 'en' }, { t: estado.textContent, l: 'es' }], 'pensar');
+      });
+    }
     return { abrir: abrir, cerrar: cerrar, activa: function(){ return !!escena; } };
   })();
 
@@ -1284,7 +1407,15 @@
       c.appendChild(el('p', 'il-nota', 'Los trabajos llegan muy pronto.'));
     },
     habla: function(c){
-      var r = el('div', 'il-rejilla'), k = hoy();
+      var r = el('div', 'il-rejilla'), k = hoy(), l = el('div', 'il-lista');
+      /* la charla libre, arriba del todo: es donde el niño pregunta lo que quiera */
+      l.appendChild(boton('il-item tuyo', '💬', 'Pregúntame lo que quieras',
+        Cerebro.lista() ? 'Ask me anything. En español o en inglés.' : 'Muy pronto: todavía no está activada.', function(){
+          if (Cerebro.lista()) Charla.abrir(LIBRE);
+          else hablar([{ t: 'Soon!', l: 'en' }, { t: 'Muy pronto podrás preguntarme lo que quieras.', l: 'es' }], 'animo');
+        }));
+      c.appendChild(l);
+      c.appendChild(el('p', 'il-campo', 'Conversaciones guiadas'));
       ESCENAS.forEach(function(e){
         var b = boton('il-tema', e.em, e.en, e.es, function(){ Charla.abrir(e); }), h = ficha && ficha.charlas && ficha.charlas[e.id];
         if (h && h.dia === k){ b.classList.add('dicho'); b.appendChild(el('span', 'il-hecha', '⭐ Hecha hoy')); }
@@ -1367,7 +1498,8 @@
   function abrirFicha(ajustes){
     $('fichaTitulo').textContent = ajustes ? 'Ajustes' : 'Antes de empezar';
     $('fichaAviso').textContent = ajustes ? 'Esta parte es para personas mayores.' : 'Esto lo rellena una persona mayor, solo la primera vez.';
-    $('fichaCerrar').hidden = !ajustes; $('pruebas').hidden = !ajustes;
+    $('fichaCerrar').hidden = !ajustes; $('pruebas').hidden = !ajustes; $('soloAjustes').hidden = !ajustes;
+    $('codigo').value = ficha && ficha.codigo ? ficha.codigo : '';
     $('fichaOk').textContent = ajustes ? 'Guardar' : 'Empezar';
     $('apodo').value = ficha ? ficha.apodo : nombreDeLaPortada();
     edadElegida = ficha ? ficha.edad : 0; marcarEdad();
@@ -1379,10 +1511,13 @@
     ev.preventDefault();
     if (!edadElegida) return;
     var apodo = $('apodo').value.replace(/\s+/g, ' ').trim().slice(0, 16);
-    ficha = { v: 1, apodo: apodo, edad: edadElegida,
-              nivel: ficha && ficha.edad === edadElegida ? ficha.nivel : nivelInicial(edadElegida),
-              creado: ficha && ficha.creado ? ficha.creado : hoy(),
-              charlas: ficha && ficha.charlas ? ficha.charlas : {} };
+    var nueva = { v: 1, apodo: apodo, edad: edadElegida,
+                  nivel: ficha && ficha.edad === edadElegida ? ficha.nivel : nivelInicial(edadElegida),
+                  creado: ficha && ficha.creado ? ficha.creado : hoy(),
+                  charlas: ficha && ficha.charlas ? ficha.charlas : {},
+                  codigo: $('codigo').value.replace(/\s+/g, '').slice(0, 40) };
+    if (ficha && ficha.bilingue === false) nueva.bilingue = false;   /* si el niño quitó el español, se respeta */
+    ficha = nueva;
     guardarFicha();
     if (!empezado) return empezar();
     $('fichaVelo').hidden = true;
