@@ -961,21 +961,47 @@
   var GLOSA = {};
   ("hello=hola;hi=hola;what=qué;what's=cuál es · qué es;your=tu;name=nombre;nice=bonito · nice to meet you = me alegro de conocerte;to=a;meet=conocer;" +
    "you=tú;how=cómo;old=viejo · how old = cuántos años;are=eres · estás;great=genial;today=hoy;i=yo;am=soy · estoy;i'm=yo soy · yo estoy;happy=contento;" +
-   "too=también;rest=descansar;later=luego;no=no;hope=espero;feel=sentirse;better=mejor;soon=pronto;it's=es;it=eso;time=hora;go=irse;say=decir;" +
+   "too=también;rest=descansar;later=luego;no=no;hope=espero;feel=sentirse;better=mejor;soon=pronto;it's=es;it=eso;time=hora · what time is it? = ¿qué hora es?;go=ir · it's time to go = es hora de irse · go to school = ir al colegio;say=decir;" +
    "goodbye=adiós;bye-bye=adiós;bye=adiós;see=ver · see you = hasta luego;favourite=favorito;colour=color;like=gustar;the=el · la;sun=sol;is=es · está;" +
-   "yes=sí;not=no;grass=hierba;sky=cielo;my=mi;t-shirt=camiseta;animal=animal;love=encantar;do=hacer · en las preguntas no se traduce;have=tener;" +
-   "has=tiene;a=un · una;an=un · una;pet=mascota;lucky=con suerte;maybe=quizá;one=uno;day=día;which=cuál;big=grande;or=o;very=muy;small=pequeño;" +
+   "yes=sí;not=no;grass=hierba;sky=cielo;my=mi;t-shirt=camiseta;animal=animal;love=encantar;do=hacer · en las preguntas no se traduce;have=tener · también tomar: have breakfast = desayunar;" +
+   "has=tiene;a=un · una;an=un · una;pet=mascota;lucky=con suerte;maybe=quizá;one=uno;day=día · have a nice day = que tengas un buen día;which=cuál;big=grande;or=o;very=muy;small=pequeño;" +
    "can=poder;fly=volar;swim=nadar;food=comida;yummy=qué rico;me=yo · a mí;good=bueno;for=para;drink=beber;hungry=con hambre;now=ahora;let's=vamos a;" +
    "eat=comer;ok=vale;many=muchos · how many = cuántos;eyes=ojos;legs=patas · piernas;does=hace · en las preguntas no se traduce;fingers=dedos;" +
-   "days=días;there=allí · there are = hay;in=en;week=semana;english=inglés;we=nosotros;well=bien · well done = muy bien;done=hecho;did=hiciste;" +
+   "days=días;there=allí · there is / there are = hay;in=en;week=semana;english=inglés;we=nosotros;well=bien · well done = muy bien;done=hecho;did=hiciste;" +
    "whole=entera;sentence=frase;perfect=perfecto;together=juntos;listen=escucha;on=adelante;years=años;don't=no;fish=pez · pescado;nope=no;" +
-   "boy=niño;girl=niña;morning=mañana · good morning = buenos días;repeat=repite;after=después de · repeat after me = repite conmigo;school=colegio;" +
+   "boy=niño;girl=niña;morning=mañana · good morning = buenos días · in the morning = por la mañana;repeat=repite;after=después de · repeat after me = repite conmigo;school=colegio;" +
    "fun=divertido;banana=plátano;hair=pelo;says=dice;woof=guau;meow=miau;lives=vive;land=tierra;hot=caliente;cold=frío;ice=hielo · ice cream = helado;" +
    "cream=crema · ice cream = helado;thank=gracias · thank you = gracias;welcome=bienvenido · you're welcome = de nada;you're=tú eres · you're welcome = de nada;" +
    "ears=orejas;months=meses;year=año;number=número;comes=viene · va;ask=preguntar;anything=cualquier cosa;water=agua")
     .split(';').forEach(function(x){ var i = x.indexOf('='); GLOSA[x.slice(0, i)] = x.slice(i + 1); });
   [COLORES, ANIMALES, ESTADOS, COMIDAS, BEBIDAS, ADIOS, NINOS, TEMPS].forEach(function(g){ g.forEach(function(o){ if (!GLOSA[o.v]) GLOSA[o.v] = o.es; }); });
   NUM.forEach(function(w, i){ if (!GLOSA[w]) GLOSA[w] = NUM_ES[i]; });
+  /* Las palabras de la asignatura de inglés del juego (tema «A busy day», su práctica y «Juega en Inglés»),
+     para que Lupi las diga y las explique cuando el niño las toca en la charla libre */
+  ("monday=lunes;tuesday=martes;wednesday=miércoles;thursday=jueves;friday=viernes;saturday=sábado;sunday=domingo;" +
+   "january=enero;february=febrero;march=marzo;april=abril;may=mayo · también puede ser «poder»;june=junio;july=julio;august=agosto;" +
+   "september=septiembre;october=octubre;november=noviembre;december=diciembre;month=mes;weekend=fin de semana;of=de;" +
+   "first=primero;second=segundo;third=tercero;date=fecha;busy=ocupado · a busy day = un día muy ocupado;" +
+   "picture=dibujo · picture dictionary = diccionario de dibujos;dictionary=diccionario;" +
+   "night=noche · at night = por la noche · good night = buenas noches;afternoon=tarde · in the afternoon = por la tarde;" +
+   "get=conseguir · get up = levantarse;up=arriba · get up = levantarse · hurry up = date prisa;shower=ducha · have a shower = ducharse;" +
+   "breakfast=desayuno · have breakfast = desayunar;lunch=comida · have lunch = comer;dinner=cena · have dinner = cenar;" +
+   "bed=cama · go to bed = irse a la cama;home=casa · go home = ir a casa;brush=cepillar · brush your teeth = lavarse los dientes;" +
+   "teeth=dientes;tooth=diente;o'clock=en punto · it's nine o'clock = son las nueve en punto;half=medio · half past nine = las nueve y media;" +
+   "past=pasado · half past = y media;at=a · at seven = a las siete;then=luego · después;read=leer;book=libro;by=en · by bus = en autobús;" +
+   "bus=autobús;bike=bici;train=tren;car=coche;ferry=ferri;walk=andar · I walk to school = voy andando al colegio;goes=va;" +
+   "house=casa;door=puerta;window=ventana;and=y;write=escribir;copy=copiar;complete=completar;draw=dibujar;" +
+   "find=encontrar · find the word = busca la palabra;word=palabra;cut=cortar · cut out = recortar;out=fuera;put=poner · put in order = ordena;" +
+   "order=orden;directions=instrucciones;hurry=darse prisa · hurry up = date prisa;remember=recordar;football=fútbol;" +
+   "kit=equipación · football kit = equipación de fútbol;play=jugar · también tocar un instrumento;guitar=guitarra;" +
+   "computer=ordenador · computer games = videojuegos;game=juego;ride=montar · ride my bike = montar en bici;park=parque;karate=kárate;" +
+   "club=club;sea=mar;tea=té;meat=carne;feet=pies;foot=pie;tree=árbol;pig=cerdo;giraffe=jirafa;zebra=cebra;frog=rana;sheep=oveja;" +
+   "apple=manzana;grapes=uvas;strawberry=fresa;pear=pera;watermelon=sandía;carrot=zanahoria;broccoli=brócoli;corn=maíz;potato=patata;" +
+   "cucumber=pepino;egg=huevo;cake=pastel;cookie=galleta;angry=enfadado;scared=asustado;surprised=sorprendido;sleepy=con sueño;" +
+   "silly=bobo · también gracioso;calm=tranquilo;truck=camión;tractor=tractor;plane=avión;helicopter=helicóptero;rocket=cohete;" +
+   "boat=barco · también velero;ship=barco;canoe=canoa;circle=círculo;square=cuadrado;triangle=triángulo;star=estrella;heart=corazón;" +
+   "rectangle=rectángulo;oval=óvalo;diamond=rombo · también diamante")
+    .split(';').forEach(function(x){ var i = x.indexOf('='), k = x.slice(0, i); if (!GLOSA[k]) GLOSA[k] = x.slice(i + 1); });
 
   function leerNumero(t){
     var m = t.match(/\b\d{1,2}\b/), w = t.split(' '), i, k;
