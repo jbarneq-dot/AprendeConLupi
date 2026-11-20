@@ -6,7 +6,7 @@ Juego para aprender inglés hablando y escuchando a Lupi. La página es `ingles.
 
 Hecho: la entrada, el menú, Lupi animada y, en «Habla con Lupi», cinco conversaciones guiadas de siete preguntas (saludos, colores, animales, comida y números) y la charla libre («Pregúntame lo que quieras»).
 
-Falta: el cerebro de la charla libre (en la web está apagada hasta que el intermediario esté puesto), la voz grabada de Lupi y las lecciones.
+Falta: terminar de grabar la voz de Lupi (va por partes; mientras, las frases sin grabar suenan con la voz del aparato) y las lecciones.
 
 Lupi habla despacio y dice cada frase en inglés y en español. El niño puede dejar solo el inglés con el botón «Inglés y español».
 
@@ -23,10 +23,11 @@ El micrófono usa el servicio del propio navegador para pasar la voz a texto. Fu
 
 ## Qué hay aquí
 
-- `audio/indice.json` dice qué archivo grabado corresponde a cada frase de Lupi. Ahora está vacío.
+- `audio/indice.json` dice qué archivo grabado corresponde a cada frase de Lupi. La clave es el idioma y la frase exacta, por ejemplo `en|Hello! What's your name?`.
+- `audio/en-….mp3` y `audio/es-….mp3` son las frases grabadas con la voz de Lupi.
 - `audio/prueba.wav` es solo un sonido para comprobar que Lupi mueve la boca con un audio grabado.
 
-Cuando una frase no tiene audio grabado, Lupi usa la voz del propio aparato.
+Cuando una frase no tiene audio grabado, Lupi usa la voz del propio aparato. Si la frase lleva el nombre del niño, se usa la grabada sin el nombre. La voz grabada va algo más despacio para los pequeños y con «Más despacio», sin que cambie el tono.
 
 ## Qué guarda del niño
 

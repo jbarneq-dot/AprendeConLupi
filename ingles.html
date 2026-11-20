@@ -464,7 +464,8 @@
   /* ===== Voz: primero el audio grabado de Lupi; si esa frase no lo tiene, la voz del aparato ===== */
   var Voz = (function(){
     var sintesis = window.speechSynthesis || null, voces = [], retenida = null;
-    var ctx = null, analizador = null, muestras = null, fuente = null, memoria = {}, grabados = {};
+    var ctx = null, analizador = null, muestras = null, fuente = null, memoria = {}, grabados = {}, nombres = [];
+    var reproductor = null, ritmoGrabado = 1;
     var turno = 0, sonando = false, simulando = false, pausaHasta = 0, canceladoEn = 0, ritmoActual = 1;
     var nivel = 0, bucle = 0, previo = 0, avisar = null, soltar = null;
 
@@ -495,10 +496,28 @@
           if (AC){
             ctx = new AC(); analizador = ctx.createAnalyser(); analizador.fftSize = 1024;
             muestras = new Uint8Array(analizador.fftSize); analizador.connect(ctx.destination);
+            /* La voz grabada suena por un solo reproductor, que pasa por el analizador para mover la boca.
+               Con él se puede ir más despacio sin que la voz se vuelva grave. */
+            reproductor = new Audio(); reproductor.preload = 'auto';
+            try { ctx.createMediaElementSource(reproductor).connect(analizador); } catch (e) { reproductor = null; }
           }
         }
         if (ctx && ctx.state === 'suspended') ctx.resume();
+        /* en el iPhone y el iPad el reproductor tiene que sonar una vez dentro de un toque para poder sonar luego */
+        if (reproductor && !reproductor.listo){
+          reproductor.listo = true; reproductor.src = silencio();
+          var p = reproductor.play(); if (p && p.catch) p.catch(function(){});
+        }
       } catch (e) {}
+    }
+    /* un instante de silencio, para el primer toque */
+    function silencio(){
+      var n = 400, b = new Uint8Array(44 + n), v = new DataView(b.buffer), k;
+      function txt(o, t){ for (var j = 0; j < t.length; j++) b[o + j] = t.charCodeAt(j); }
+      txt(0, 'RIFF'); v.setUint32(4, 36 + n, true); txt(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+      v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, 'data'); v.setUint32(40, n, true);
+      for (k = 44; k < b.length; k++) b[k] = 128;
+      return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
     }
 
     /* La boca: con audio grabado sigue el volumen real; con la voz del aparato imita las sílabas */
@@ -531,24 +550,29 @@
     }
     function arrancar(){ if (!bucle) programar(); }
 
-    function cargarAudio(url){
-      if (!memoria[url]){
-        memoria[url] = fetch(url).then(function(r){ if (!r.ok) throw new Error('no hay audio'); return r.arrayBuffer(); })
-          .then(function(b){ return new Promise(function(ok, mal){ ctx.decodeAudioData(b, ok, mal); }); });
-        memoria[url].catch(function(){ delete memoria[url]; });
-      }
-      return memoria[url];
+    /* se pide el audio de la frase siguiente mientras suena esta, para que no haya espera entre las dos */
+    function precargar(url){
+      if (!url || memoria[url]) return;
+      memoria[url] = 1;
+      try { fetch(url).catch(function(){ delete memoria[url]; }); } catch (e) {}
     }
     function sonarArchivo(url, miTurno){
-      if (!ctx) return Promise.reject(new Error('sin sonido'));
-      return cargarAudio(url).then(function(buf){
-        if (miTurno !== turno) return;
-        return new Promise(function(fin){
-          var f = ctx.createBufferSource();
-          f.buffer = buf; f.connect(analizador);
-          f.onended = function(){ if (fuente === f) fuente = null; soltar = null; fin(); };
-          fuente = f; soltar = fin; f.start(); arrancar();
-        });
+      if (!ctx || !reproductor) return Promise.reject(new Error('sin sonido'));
+      return new Promise(function(fin, mal){
+        var r = reproductor, empezo = false, p;
+        function quitar(){ r.onended = r.onerror = r.onplaying = null; if (fuente === r) fuente = null; soltar = null; }
+        r.onplaying = function(){ empezo = true; };
+        r.onended = function(){ quitar(); fin(); };
+        /* si el audio no está o no se puede abrir, la frase la dice la voz del aparato */
+        r.onerror = function(){ quitar(); if (empezo) fin(); else mal(new Error('no hay audio')); };
+        r.defaultPlaybackRate = ritmoGrabado;
+        r.src = url;
+        r.playbackRate = ritmoGrabado;
+        r.preservesPitch = r.mozPreservesPitch = r.webkitPreservesPitch = true;   /* más despacio, pero con la misma voz */
+        fuente = r; soltar = fin;
+        p = r.play();
+        if (p && p.catch) p.catch(function(e){ if (miTurno !== turno || fuente !== r) return; quitar(); mal(e); });
+        arrancar();
       });
     }
     function sonarVoz(texto, idioma, miTurno){
@@ -582,23 +606,38 @@
 
     function parar(){
       turno++; sonando = false; simulando = false;
-      try { if (fuente){ fuente.onended = null; fuente.stop(); } } catch (e) {}
+      try { if (fuente){ fuente.onended = fuente.onerror = fuente.onplaying = null; fuente.pause(); } } catch (e) {}
       fuente = null;
       if (soltar){ var s = soltar; soltar = null; s(); }   /* quien esperaba al final del audio no se queda colgado */
       try { if (sintesis && (sintesis.speaking || sintesis.pending)){ canceladoEn = performance.now(); sintesis.cancel(); } } catch (e) {}
     }
-    /* frases: [{ t: texto, l: 'en' | 'es', id: clave del audio grabado, archivo: ruta de un audio suelto }] */
+    /* El audio grabado se busca por la frase exacta y su idioma. Si la frase lleva el nombre del niño,
+       se busca sin él: «Nice to meet you, Leo!» suena como «Nice to meet you!» con la voz de Lupi. */
+    function grabado(f){
+      var i, sin;
+      if (f.archivo) return f.archivo;
+      if (grabados[f.l + '|' + f.t]) return grabados[f.l + '|' + f.t];
+      for (i = 0; i < nombres.length; i++){
+        if (!nombres[i]) continue;
+        sin = f.t.split(', ' + nombres[i]).join('');
+        if (sin !== f.t && grabados[f.l + '|' + sin]) return grabados[f.l + '|' + sin];
+      }
+      return '';
+    }
+    /* frases: [{ t: texto, l: 'en' | 'es', archivo: ruta de un audio suelto }]
+       op: ritmo (voz del aparato), grabado (velocidad de la voz grabada, 1 = como se grabó), nombres (los que se quitan al buscar el audio) */
     function decir(frases, op){
       op = op || {};
       parar();
       var miTurno = turno, i = 0;
-      ritmoActual = op.ritmo || 1; sonando = true; arrancar();
+      ritmoActual = op.ritmo || 1; ritmoGrabado = op.grabado || 1; nombres = op.nombres || []; sonando = true; arrancar();
       function siguiente(){
         if (miTurno !== turno) return false;
         if (i >= frases.length){ sonando = false; if (op.alCambiar) op.alCambiar(-1); return true; }
         var f = frases[i], n = i++;
         if (op.alCambiar) op.alCambiar(n);
-        var archivo = f.archivo || (f.id && grabados[f.id]);
+        var archivo = grabado(f);
+        if (i < frases.length) precargar(grabado(frases[i]));
         var p = archivo ? sonarArchivo(archivo, miTurno).catch(function(){ return sonarVoz(f.t, f.l, miTurno); }) : sonarVoz(f.t, f.l, miTurno);
         return p.then(function(){ return new Promise(function(ok){ setTimeout(ok, 280); }); }).then(siguiente);
       }
@@ -656,16 +695,18 @@
   Voz.alMover(Lupi.abrir);
 
   /* ===== Lupi habla: escribe las frases en el bocadillo y las dice ===== */
-  var ultimo = null;
+  var ultimo = null, nombreDicho = '';   /* nombreDicho: el que dijo el niño en la conversación de saludos */
   function marcar(n){ var ps = $('lineas').children, i; for (i = 0; i < ps.length; i++) ps[i].classList.toggle('sonando', i === n); }
-  /* factor: 1 es la velocidad normal para ese niño; menos de 1, más despacio */
+  /* factor: 1 es la velocidad normal para ese niño; menos de 1, más despacio.
+     La voz grabada ya va despacio: suena tal cual a los 9 a 11 años, algo más despacio a los pequeños y algo más deprisa a los mayores. */
   function hablar(frases, gesto, factor){
     ultimo = frases;
-    var caja = $('lineas');
+    var caja = $('lineas'), f = factor || 1;
     caja.innerHTML = '';
-    frases.forEach(function(f){ var p = el('p', 'il-linea ' + f.l); p.lang = f.l; p.textContent = f.t; caja.appendChild(p); });
+    frases.forEach(function(x){ var p = el('p', 'il-linea ' + x.l); p.lang = x.l; p.textContent = x.t; caja.appendChild(p); });
     if (gesto) Lupi.gesto(gesto);
-    return Voz.decir(frases, { ritmo: ritmo() * (factor || 1), alCambiar: marcar });
+    return Voz.decir(frases, { ritmo: ritmo() * f, grabado: Math.max(0.6, Math.min(1.1, ritmo() / 0.8 * f)),
+                               nombres: [ficha && ficha.apodo, nombreDicho], alCambiar: marcar });
   }
   function callar(){ Voz.parar(); marcar(-1); }
 
@@ -1109,17 +1150,20 @@
       do { n++; } while (n < escena.pasos.length && escena.pasos[n].solo && !escena.pasos[n].solo(d));
       if (n >= escena.pasos.length) fin(); else preguntar();
     }
-    function reaccion(par, gesto){
+    /* antes: frases en inglés que van delante («Perfect!»); cada una suena por separado, para que tenga su audio grabado */
+    function reaccion(par, gesto, antes){
+      var en = (antes || []).concat([par[0]]), frases = en.map(function(t){ return { t: t, l: 'en' }; });
       fase = 'reaccion'; espera = null; pista.hidden = true; ops.hidden = true;
-      globo('lupi', par[0], par[1]);
-      despues(decir(bilingue() ? [{ t: par[0], l: 'en' }, { t: par[1], l: 'es' }] : [{ t: par[0], l: 'en' }], gesto), siguiente);
+      globo('lupi', en.join(' '), par[1]);
+      if (bilingue()) frases.push({ t: par[1], l: 'es' });
+      despues(decir(frases, gesto), siguiente);
     }
     function acierto(v, conAyuda, antes){
-      var p = paso, par = p.r(v, d).slice(), limpia = !fallos && !ayudado && !conAyuda;
+      var p = paso, par = p.r(v, d), limpia = !fallos && !ayudado && !conAyuda;
       ganadas += limpia ? 2 : 1;
       if (p.guarda) d[p.guarda] = v;
-      if (antes) par[0] = antes + ' ' + par[0];
-      reaccion(par, limpia ? 'bien' : 'animo');
+      if (p.guarda === 'nombre') nombreDicho = String(v);
+      reaccion(par, limpia ? 'bien' : 'animo', antes);
     }
     /* Lupi no ha entendido: primero pide repetir, luego lo explica en español y enseña respuestas, y a la tercera da la solución */
     function fallo(){
@@ -1176,7 +1220,7 @@
         bien = textos.some(function(t){ t = limpio(t); return t.split(' ').length >= 3 && dentro(t, x) >= 0; });
         globo('tu', textos[0]); espera = null;
         if (!bien) ayudado = true;
-        return acierto(v, false, bien ? 'Perfect!' : 'You can say: ' + fr);
+        return acierto(v, false, bien ? ['Perfect!'] : ['You can say:', fr]);
       }
       for (i = 0; i < textos.length; i++){
         x = evaluar(paso, textos[i]);

@@ -1,4 +1,31 @@
 {
-  "version": 1,
-  "frases": {}
+ "version": 1,
+ "voz": "Lupi",
+ "frases": {
+  "en|Levels.": "en-8049d32b52.mp3",
+  "es|Elige tu nivel, de Básico a Experto.": "es-d0864070b7.mp3",
+  "en|Topics.": "en-48775123df.mp3",
+  "es|Toca un tema y escucha cómo se dice en inglés.": "es-12f9790c16.mp3",
+  "en|Courses.": "en-e05d977595.mp3",
+  "es|Aquí están los cursos, según tu edad.": "es-0d97597538.mp3",
+  "en|Projects.": "en-8fc437a510.mp3",
+  "es|Trabajos para usar lo que aprendes.": "es-ab416b7366.mp3",
+  "en|Let's talk!": "en-09f6c951b1.mp3",
+  "es|Elige de qué quieres hablar.": "es-89d0287518.mp3",
+  "en|Hello!": "en-966e1ebd5e.mp3",
+  "es|¡Hola!": "es-4719cd9580.mp3",
+  "en|Let's go!": "en-4c1db88c69.mp3",
+  "es|¡Vamos!": "es-35af816114.mp3",
+  "en|Very good!": "en-809d77a8d4.mp3",
+  "es|¡Muy bien!": "es-e881930919.mp3",
+  "en|How are you?": "en-55f2f10946.mp3",
+  "es|¿Cómo estás?": "es-9afec44534.mp3",
+  "en|You can do it!": "en-7df5fe9d1c.mp3",
+  "es|¡Tú puedes!": "es-4372a7947f.mp3",
+  "es|Dilo en inglés.": "es-82b60f3270.mp3",
+  "en|Sorry, I didn't catch that. Try again.": "en-756eeea820.mp3",
+  "es|No te he entendido. Inténtalo otra vez.": "es-1c4ed3e69e.mp3",
+  "es|Dilo tú en inglés.": "es-c48de31181.mp3",
+  "es|Di la frase entera, como yo.": "es-eb2893341c.mp3"
+ }
 }
