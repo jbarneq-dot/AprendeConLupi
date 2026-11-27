@@ -2602,6 +2602,209 @@
     return choice('¿Cómo se dice «hola» en inglés?', 'Hello', ['Bye', 'Thanks'], 'Hola = Hello.');
   }
   function iGens(s){ return I_BANK.filter(function(e){ return e.s === s; }).map(function(e){ return function(){ return iBuild(e); }; }); }
+  /* ================= Inglés · Tema 2: My school day (apuntes de clase + libro) =================
+     Igual que el tema 1: cada entrada es un concepto (k) con la explicación de la profe (p).
+     Solo hasta la página 24 del libro. Lo de hacer amigos y la biblioteca va marcado en I2_BOOK: se practica, pero no entra en el MODO EXAMEN. */
+  /* asignaturas: [inglés, español, emoji, qué haces en esa clase] */
+  var I2_SUB = [['Art', 'Plástica', '🎨', 'Pintas y dibujas.'], ['English', 'Inglés', '💬', 'Dices «Hello!» y «Goodbye!».'], ['IT', 'Informática', '💻', 'Usas el ordenador.'],
+    ['Maths', 'Matemáticas', '➗', 'Sumas, restas y multiplicas.'], ['Music', 'Música', '🎵', 'Cantas y tocas instrumentos.'], ['PE', 'Educación Física', '⚽', 'Corres, saltas y juegas al fútbol.'],
+    ['Science', 'Ciencias', '🔬', 'Miras por el microscopio y aprendes de los animales.'], ['Spanish', 'Español', '¡Hola!', 'Dices «¡Hola!» y «¡Adiós!».'], ['History', 'Historia', '🏛️', 'Aprendes cosas que pasaron hace mucho tiempo.']];
+  /* libros: [inglés, español, emoji, a/an, cuándo lo necesitas (frase en inglés), en español] */
+  var I2_BK = [['atlas', 'atlas (libro de mapas)', '🗺️', 'an', 'I like maps.', 'Me gustan los mapas.'], ['cookbook', 'libro de cocina', '🍳', 'a', 'I want to make a cake.', 'Quiero hacer una tarta.'],
+    ['joke book', 'libro de chistes', '😂', 'a', 'I\'m sad.', 'Estoy triste.'], ['storybook', 'libro de cuentos', '🐉', 'a', 'I love adventure stories.', 'Me encantan los cuentos de aventuras.'],
+    ['comic book', 'cómic', '💥', 'a', 'I like stories with pictures.', 'Me gustan las historias con dibujos.'], ['dictionary', 'diccionario', '🔤', 'a', 'I\'ve got English today.', 'Hoy tengo inglés.']];
+  /* cosas (las de la actividad «Look and say»): [inglés, español, emoji] */
+  var I2_OB = [['ball', 'pelota', '⚽'], ['schoolbag', 'mochila del cole', '🎒'], ['fish', 'pez', '🐟'], ['cupboard', 'armario', '🗄️'], ['guitar', 'guitarra', '🎸'], ['cat', 'gato', '🐱'], ['pen', 'bolígrafo', '🖊️'], ['computer', 'ordenador', '💻']];
+  var I2_P_SB = ['Las asignaturas son como las habitaciones de una casa: en cada una haces una cosa distinta.',
+    'En inglés casi todas se parecen al español (Music, Science, History…) y siempre se escriben con mayúscula.',
+    'En Music cantas y tocas la flauta; en PE corres y juegas.'];
+  var I2_P_LK = ['«Do you like…?» es como una encuesta de gustos: pregunta si algo te gusta.',
+    'Se contesta con «Yes, I do» (sí, me gusta) o «No, I don\'t» (no, no me gusta).',
+    '—Do you like Maths? —Yes, I do! (¿Te gusta mates? ¡Sí!).'];
+  var I2_P_BK = ['La biblioteca es como un supermercado de libros: cada estantería tiene un tipo distinto.',
+    'Cada libro sirve para una cosa: el atlas para los mapas, el cookbook para cocinar, el joke book para reír…',
+    'Si quieres hacer una tarta, necesitas un cookbook (libro de cocina).'];
+  var I2_P_HG = ['«Have you got…?» es como mirar dentro de tu mochila: pregunta si tienes algo.',
+    'Se contesta con «Yes, I have» (sí, lo tengo) o «No, I haven\'t» (no, no lo tengo).',
+    '—Have you got a pen? —Yes, I have. (¿Tienes un bolígrafo? Sí, lo tengo).'];
+  var I2_P_OB = ['Las palabras de las cosas son como las etiquetas de un álbum de cromos: cada dibujo tiene su nombre.',
+    'Aprende cada palabra con su dibujo y dila en voz alta: así se queda en la memoria.',
+    'Una «schoolbag» es la mochila que llevas al cole.'];
+  function i2An(w){ return /^[aeiou]/.test(w) ? 'an' : 'a'; }
+  var I2_BANK = [
+    /* ---- 1. School subjects ---- */
+    { k: 'sb-pic', s: 's1', p: I2_P_SB, t: function(){
+      var i = iDeck('i2-sb-pic', 9);
+      return { q: 'Mira el dibujo. ¿Qué asignatura es? Elige en inglés.', big: I2_SUB[i][2], a: I2_SUB[i][0], w: iOthers(I2_SUB, i, 3, function(x){ return x[0]; }), why: I2_SUB[i][2] + ' = ' + I2_SUB[i][0] + ' (' + I2_SUB[i][1] + ').' }; } },
+    { k: 'sb-es', s: 's1', p: I2_P_SB, t: function(){
+      var i = iDeck('i2-sb-es', 9);
+      return { q: '¿Cómo se dice en inglés?', say: I2_SUB[i][1], a: I2_SUB[i][0], w: iOthers(I2_SUB, i, 3, function(x){ return x[0]; }), why: I2_SUB[i][1] + ' = ' + I2_SUB[i][0] + '.' }; } },
+    { k: 'sb-en', s: 's1', p: I2_P_SB, t: function(){
+      var i = iDeck('i2-sb-en', 9);
+      return { q: '¿Qué asignatura es?', big: I2_SUB[i][0], speak: I2_SUB[i][0], a: I2_SUB[i][1], w: iOthers(I2_SUB, i, 3, function(x){ return x[1]; }), why: I2_SUB[i][0] + ' = ' + I2_SUB[i][1] + '.' }; } },
+    { k: 'sb-listen', s: 's1', p: I2_P_SB, t: function(){
+      var i = iDeck('i2-sb-listen', 9);
+      return { q: '🔊 Escucha y elige la asignatura que oyes.', speak: I2_SUB[i][0], listen: true, a: I2_SUB[i][0], w: iOthers(I2_SUB, i, 3, function(x){ return x[0]; }), why: 'Se oye «' + I2_SUB[i][0] + '» (' + I2_SUB[i][1] + ').' }; } },
+    { k: 'sb-do', s: 's1', p: ['Adivinar la asignatura es como un juego de pistas: lo que haces en clase te dice dónde estás.',
+        'Piensa en qué clase haces eso y busca su nombre en inglés.',
+        'Si pintas con pinceles, estás en Art.'], t: function(){
+      var i = iDeck('i2-sb-do', 9);
+      return { q: '¿En qué clase estás? Elige en inglés.', say: I2_SUB[i][3], long: true, a: I2_SUB[i][0], w: iOthers(I2_SUB, i, 3, function(x){ return x[0]; }), why: I2_SUB[i][3] + ' → ' + I2_SUB[i][0] + ' (' + I2_SUB[i][1] + ').' }; } },
+    { k: 'sb-cap', s: 's1', p: ['Las asignaturas en inglés llevan siempre «gorro»: la letra mayúscula al principio.',
+        'En español escribimos «música» con minúscula, pero en inglés es Music, con M mayúscula.',
+        'I\'ve got Science and Art. (Science y Art, con mayúscula).'], t: function(){
+      var s = pick(I2_SUB.filter(function(x){ return x[0] !== 'IT' && x[0] !== 'PE'; }))[0], lo = s.toLowerCase();
+      return { q: '¿Cómo se escribe bien la asignatura?', a: 'I like ' + s + '.', w: ['I like ' + lo + '.', 'I like ' + s.toUpperCase().charAt(0) + lo.slice(1, -1) + lo.slice(-1).toUpperCase() + '.', 'i like ' + lo + '.'], why: 'Las asignaturas se escriben con mayúscula: ' + s + '.' }; } },
+    { k: 'sb-pe', s: 's1', q: '¿Qué significa PE?', a: 'Physical Education (Educación Física)', w: ['Personal English (inglés personal)', 'Paint and Eat (pintar y comer)', 'Play Every day (jugar cada día)'], long: true,
+      why: 'PE son las iniciales de Physical Education: Educación Física.',
+      p: ['PE es como un mote corto: en vez de decir el nombre largo, se dicen solo sus iniciales.',
+        'P de Physical (física) y E de Education (educación).',
+        'I\'ve got PE today: hoy tengo Educación Física.'] },
+    { k: 'sb-it', s: 's1', q: '¿Qué asignatura es IT?', a: 'Informática: se usa el ordenador', w: ['Italiano', 'Educación Física', 'Plástica'], long: true,
+      why: 'IT es Informática: la clase del ordenador.',
+      p: ['IT es otro mote corto, como PE: son las iniciales de un nombre largo.',
+        'IT es la clase en la que aprendes a usar el ordenador.',
+        'I\'ve got IT on Friday: el viernes tengo Informática.'] },
+    { k: 'sb-math', s: 's1', q: 'En tu ficha pone «Math» y en el libro «Maths». ¿Qué pasa?', a: 'Las dos significan Matemáticas', w: ['Math es Música', 'Maths es Ciencias', 'Una de las dos está mal'], long: true,
+      why: 'Maths (inglés de Inglaterra) y Math (inglés de Estados Unidos) significan lo mismo: Matemáticas.',
+      p: ['Es como decir «cole» o «colegio»: dos formas para lo mismo.',
+        'En Inglaterra dicen Maths, con s, y en Estados Unidos dicen Math.',
+        'I like Maths = I like Math = me gustan las mates.'] },
+    { k: 'sb-lunch', s: 's1', q: 'En la ficha «My school day» hay una palabra que NO es una asignatura. ¿Cuál?', a: 'Lunch', w: ['History', 'Science', 'Music'],
+      why: 'Lunch es la comida del mediodía, no una asignatura.',
+      p: ['El día del cole es como un tren con vagones de clases… y un vagón para comer.',
+        'Lunch es la comida de mediodía: en el cole también hay un rato para comer.',
+        'I have lunch at two o\'clock: como a las dos.'] },
+    { k: 'sb-cool', s: 's1', q: '¿Qué significa «School is cool!»?', a: '¡El cole mola!', w: ['¡El cole es frío!', '¡Vamos al cole!', '¡No hay cole!'],
+      why: '«Cool» aquí significa genial, que mola: ¡el cole mola!',
+      p: ['«Cool» es como una palabra con dos trajes: a veces es fresquito y a veces es ¡genial!',
+        'Cuando hablamos de cosas que nos gustan, «cool» significa genial, que mola.',
+        'Your drawing is cool! = ¡Tu dibujo mola!'] },
+    /* ---- 2. Do you like…? ---- */
+    { k: 'lk-mean', s: 's2', p: I2_P_LK, t: function(){
+      var i = iDeck('i2-lk-mean', 9);
+      return { q: '¿Qué significa?', big: 'Do you like ' + I2_SUB[i][0] + '?', speak: 'Do you like ' + I2_SUB[i][0] + '?', long: true, a: '¿Te gusta ' + I2_SUB[i][1] + '?', w: ['¿Tienes ' + I2_SUB[i][1] + '?', '¿Quieres ' + I2_SUB[i][1] + '?', '¿Hay ' + I2_SUB[i][1] + '?'], why: 'Do you like…? = ¿Te gusta…?' }; } },
+    { k: 'lk-es', s: 's2', p: I2_P_LK, t: function(){
+      var i = iDeck('i2-lk-es', 9);
+      return { q: '¿Cómo se pregunta en inglés?', say: '¿Te gusta ' + I2_SUB[i][1] + '?', long: true, a: 'Do you like ' + I2_SUB[i][0] + '?', w: ['Have you got ' + I2_SUB[i][0] + '?', 'You like ' + I2_SUB[i][0] + '?', 'Do you ' + I2_SUB[i][0] + ' like?'], why: '¿Te gusta…? = Do you like…? Por eso: Do you like ' + I2_SUB[i][0] + '?' }; } },
+    { k: 'lk-yes', s: 's2', p: I2_P_LK, t: function(){
+      var s = pick(I2_SUB)[0];
+      return { q: 'Te encanta. 👍 Contesta a la pregunta.', say: 'Do you like ' + s + '?', a: 'Yes, I do.', w: ['No, I don\'t.', 'Yes, I have.', 'Yes, I like.'], why: 'Si te gusta: Yes, I do. (sí, me gusta).' }; } },
+    { k: 'lk-no', s: 's2', p: I2_P_LK, t: function(){
+      var s = pick(I2_SUB)[0];
+      return { q: 'No te gusta. 👎 Contesta a la pregunta.', say: 'Do you like ' + s + '?', a: 'No, I don\'t.', w: ['Yes, I do.', 'No, I haven\'t.', 'No, I not.'], why: 'Si no te gusta: No, I don\'t. (no, no me gusta).' }; } },
+    { k: 'lk-pair', s: 's2', q: '¿Qué respuesta va con «Do you like…?»?', a: 'Yes, I do. / No, I don\'t.', w: ['Yes, I have. / No, I haven\'t.', 'Yes, I am. / No, I\'m not.', 'Yes, I like. / No, I not like.'], long: true,
+      why: 'Con «Do you…?» se contesta con do: Yes, I do / No, I don\'t.',
+      p: ['Pregunta y respuesta son como una llave y su cerradura: tienen que encajar.',
+        'Si la pregunta empieza por «Do», la respuesta lleva «do»: Yes, I do o No, I don\'t.',
+        '—Do you like Music? —No, I don\'t.'] },
+    /* ---- 3. Books ---- */
+    { k: 'bk-pic', s: 's3', p: I2_P_BK, t: function(){
+      var i = iDeck('i2-bk-pic', 6);
+      return { q: 'Mira el dibujo. ¿Qué libro es?', big: I2_BK[i][2], a: I2_BK[i][0], w: iOthers(I2_BK, i, 3, function(x){ return x[0]; }), why: I2_BK[i][2] + ' = ' + I2_BK[i][0] + ' (' + I2_BK[i][1] + ').' }; } },
+    { k: 'bk-es', s: 's3', p: I2_P_BK, t: function(){
+      var i = iDeck('i2-bk-es', 6);
+      return { q: '¿Cómo se dice en inglés?', say: I2_BK[i][1], a: I2_BK[i][0], w: iOthers(I2_BK, i, 3, function(x){ return x[0]; }), why: I2_BK[i][1] + ' = ' + I2_BK[i][0] + '.' }; } },
+    { k: 'bk-en', s: 's3', p: I2_P_BK, t: function(){
+      var i = iDeck('i2-bk-en', 6);
+      return { q: '¿Qué significa?', big: I2_BK[i][0], speak: I2_BK[i][0], a: I2_BK[i][1], w: iOthers(I2_BK, i, 3, function(x){ return x[1]; }), why: I2_BK[i][0] + ' = ' + I2_BK[i][1] + '.' }; } },
+    { k: 'bk-listen', s: 's3', p: I2_P_BK, t: function(){
+      var i = iDeck('i2-bk-listen', 6);
+      return { q: '🔊 Escucha y elige el libro que oyes.', speak: I2_BK[i][0], listen: true, a: I2_BK[i][0], w: iOthers(I2_BK, i, 3, function(x){ return x[0]; }), why: 'Se oye «' + I2_BK[i][0] + '» (' + I2_BK[i][1] + ').' }; } },
+    { k: 'bk-need', s: 's3', p: ['Elegir libro es como elegir herramienta: para clavar, un martillo; para cocinar, un libro de cocina.',
+        'Lee lo que le pasa o lo que le gusta y piensa qué libro le ayuda. Se contesta con «You need a…» (necesitas un…).',
+        'I like stories with pictures. → You need a comic book.'], t: function(){
+      var i = iDeck('i2-bk-need', 6);
+      return { q: '¿Qué libro necesita?', say: I2_BK[i][4], long: true, a: 'You need ' + I2_BK[i][3] + ' ' + I2_BK[i][0] + '.', w: iOthers(I2_BK, i, 3, function(x){ return 'You need ' + x[3] + ' ' + x[0] + '.'; }), why: '«' + I2_BK[i][4] + '» (' + I2_BK[i][5].toLowerCase() + ') → You need ' + I2_BK[i][3] + ' ' + I2_BK[i][0] + '.' }; } },
+    { k: 'bk-spell', s: 's3', t: function(){
+      var it = pick([['dictionary', ['dictionari', 'diccionary', 'dicshonary']], ['storybook', ['storibook', 'estorybook', 'storybuk']], ['cookbook', ['cukbook', 'cookbuk', 'kookbook']], ['joke book', ['yoke book', 'joke buk', 'jok book']], ['comic book', ['comik book', 'commic book', 'comic buck']]]);
+      return { q: '¿Cuál está bien escrita?', a: it[0], w: it[1], why: 'Se escribe «' + it[0] + '».' }; },
+      p: ['Escribir bien una palabra es como hacer un puzle: cada letra tiene su sitio.',
+        'Book (libro) lleva dos oes juntas: «oo», que suena como una «u».',
+        'cook + book = cookbook (libro de cocina).'] },
+    /* ---- 4. Have you got…? ---- */
+    { k: 'hg-mean', s: 's4', p: I2_P_HG, t: function(){
+      var all = I2_BK.map(function(x){ return [x[0], x[1], x[3]]; }).concat(I2_OB.map(function(x){ return [x[0], x[1], i2An(x[0])]; })), i = Math.floor(Math.random() * all.length), it = all[i];
+      var un = /^(pelota|mochila|guitarra)/.test(it[1]) ? 'una' : 'un';
+      return { q: '¿Qué significa?', big: 'Have you got ' + it[2] + ' ' + it[0] + '?', speak: 'Have you got ' + it[2] + ' ' + it[0] + '?', long: true, a: '¿Tienes ' + un + ' ' + it[1] + '?', w: ['¿Te gusta ' + (un === 'una' ? 'la ' : 'el ') + it[1] + '?', '¿Quieres ' + un + ' ' + it[1] + '?', '¿Dónde está ' + (un === 'una' ? 'la ' : 'el ') + it[1] + '?'], why: 'Have you got…? = ¿Tienes…?' }; } },
+    { k: 'hg-es', s: 's4', p: I2_P_HG, t: function(){
+      var i = iDeck('i2-hg-es', 6), b = I2_BK[i];
+      return { q: '¿Cómo se pregunta en inglés?', say: '¿Tienes un ' + b[1] + '?', long: true, a: 'Have you got ' + b[3] + ' ' + b[0] + '?', w: ['Do you like ' + b[3] + ' ' + b[0] + '?', 'You have got ' + b[3] + ' ' + b[0] + '?', 'Have got you ' + b[3] + ' ' + b[0] + '?'], why: '¿Tienes…? = Have you got…? Por eso: Have you got ' + b[3] + ' ' + b[0] + '?' }; } },
+    { k: 'hg-yes', s: 's4', p: I2_P_HG, t: function(){
+      var b = pick(I2_BK);
+      return { q: 'Lo tienes en tu mochila. ✅ Contesta a la pregunta.', say: 'Have you got ' + b[3] + ' ' + b[0] + '?', long: true, a: 'Yes, I have.', w: ['No, I haven\'t.', 'Yes, I do.', 'Yes, I got.'], why: 'Si lo tienes: Yes, I have. (sí, lo tengo).' }; } },
+    { k: 'hg-no', s: 's4', p: I2_P_HG, t: function(){
+      var b = pick(I2_BK);
+      return { q: 'No lo tienes. ❌ Contesta a la pregunta.', say: 'Have you got ' + b[3] + ' ' + b[0] + '?', long: true, a: 'No, I haven\'t.', w: ['Yes, I have.', 'No, I don\'t.', 'No, I have.'], why: 'Si no lo tienes: No, I haven\'t. (no, no lo tengo).' }; } },
+    { k: 'hg-short', s: 's4', q: '¿Qué respuesta corta está bien escrita?', a: 'No, I haven\'t.', w: ['No, I have\'t.', 'No, I haven\'t got.', 'No, I havent.'],
+      why: 'Se escribe «haven\'t»: have + n\'t, con el apóstrofo (\') en lugar de la «o» de «not».',
+      p: ['El apóstrofo es como una pinza que junta dos palabras y se come una letra.',
+        'have + not = haven\'t: la pinza (\') se pone donde estaba la «o».',
+        'No, I haven\'t. Yes, I have. (En el «sí» no hay pinza).'] },
+    { k: 'hg-an', s: 's4', t: function(){
+      var all = I2_BK.map(function(x){ return [x[0], x[3]]; }).concat(I2_OB.map(function(x){ return [x[0], i2An(x[0])]; })), it = Math.random() < .35 ? all[0] : pick(all);
+      return { q: '¿«a» o «an»? Completa la pregunta.', big: 'Have you got ▢ ' + it[0] + '?', long: true, a: it[1], w: [it[1] === 'a' ? 'an' : 'a', 'the', 'two'], why: it[1] === 'an' ? 'Atlas empieza por vocal (a), así que va «an»: an atlas.' : '«' + it[0] + '» empieza por consonante, así que va «a»: a ' + it[0] + '.' }; },
+      p: ['«A» y «an» son como dos puertas: «an» es la puerta para las palabras que empiezan por vocal.',
+        'Delante de vocal (a, e, i, o, u) se pone «an»; delante de consonante, «a».',
+        'an atlas, pero a cookbook y a joke book.'] },
+    { k: 'hg-order', s: 's4', t: function(){
+      var b = pick(I2_BK), x = b[3] + ' ' + b[0];
+      return { q: '¿Qué pregunta está bien ordenada?', long: true, a: 'Have you got ' + x + '?', w: ['You have got ' + x + '?', 'Have got you ' + x + '?', 'Got you have ' + x + '?'], why: 'El orden es: Have + you + got + la cosa + ?' }; },
+      p: ['Una pregunta es como un tren: cada vagón va en su sitio.',
+        'Primero «Have», luego «you», luego «got» y al final la cosa.',
+        'Have you got a cookbook?'] },
+    /* ---- 5. Things ---- */
+    { k: 'ob-pic', s: 's5', p: I2_P_OB, t: function(){
+      var i = iDeck('i2-ob-pic', 8);
+      return { q: 'Mira el dibujo. ¿Qué es? Elige en inglés.', big: I2_OB[i][2], a: I2_OB[i][0], w: iOthers(I2_OB, i, 3, function(x){ return x[0]; }), why: I2_OB[i][2] + ' = ' + I2_OB[i][0] + ' (' + I2_OB[i][1] + ').' }; } },
+    { k: 'ob-es', s: 's5', p: I2_P_OB, t: function(){
+      var i = iDeck('i2-ob-es', 8);
+      return { q: '¿Cómo se dice en inglés?', say: I2_OB[i][1], a: I2_OB[i][0], w: iOthers(I2_OB, i, 3, function(x){ return x[0]; }), why: I2_OB[i][1] + ' = ' + I2_OB[i][0] + '.' }; } },
+    { k: 'ob-en', s: 's5', p: I2_P_OB, t: function(){
+      var i = iDeck('i2-ob-en', 8);
+      return { q: '¿Qué significa?', big: I2_OB[i][0], speak: I2_OB[i][0], a: I2_OB[i][1], w: iOthers(I2_OB, i, 3, function(x){ return x[1]; }), why: I2_OB[i][0] + ' = ' + I2_OB[i][1] + '.' }; } },
+    { k: 'ob-listen', s: 's5', p: I2_P_OB, t: function(){
+      var i = iDeck('i2-ob-listen', 8);
+      return { q: '🔊 Escucha y elige la palabra que oyes.', speak: I2_OB[i][0], listen: true, a: I2_OB[i][0], w: iOthers(I2_OB, i, 3, function(x){ return x[0]; }), why: 'Se oye «' + I2_OB[i][0] + '» (' + I2_OB[i][1] + ').' }; } },
+    { k: 'ob-spell', s: 's5', t: function(){
+      var it = pick([['cupboard', ['cubbord', 'capboard', 'cupbord']], ['schoolbag', ['scoolbag', 'eschoolbag', 'schoolbog']], ['computer', ['compiuter', 'conputer', 'computter']], ['guitar', ['gitar', 'guittar', 'gitarr']]]);
+      return { q: '¿Cuál está bien escrita?', a: it[0], w: it[1], why: 'Se escribe «' + it[0] + '».' }; },
+      p: ['Hay palabras con letras escondidas, como un juego del escondite: se escriben pero no suenan.',
+        'En «cupboard» la «p» no suena (se dice «kábord») y en «guitar» la «u» tampoco suena.',
+        'school + bag = schoolbag (mochila del cole).'] },
+    /* ---- 6. What have you got today? (libro, págs. 19-20) ---- */
+    { k: 'xt-what', s: 's6', q: '¿Qué significa «What have you got today?»?', a: '¿Qué (clases) tienes hoy?', w: ['¿Qué hora es?', '¿Qué te gusta?', '¿Qué día es hoy?'],
+      why: 'What have you got today? = ¿Qué tienes hoy? Se contesta: I\'ve got Music.',
+      p: ['Es como abrir tu horario y leerlo en voz alta.',
+        'What = qué; have you got = tienes; today = hoy.',
+        '—What have you got today? —I\'ve got Spanish and PE.'] },
+    { k: 'xt-ive', s: 's6', p: ['«I\'ve got» es como decir lo que llevas en la mochila de hoy.', 'I\'ve got = I have got = tengo. Para decir que no: I haven\'t got.', 'I\'ve got Music and Science today.'], t: function(){
+      var a = shuffle(I2_SUB.slice(0, 8)).slice(0, 2);
+      return { q: '¿Qué significa?', big: 'I\'ve got ' + a[0][0] + ' and ' + a[1][0] + '.', speak: 'I\'ve got ' + a[0][0] + ' and ' + a[1][0] + '.', long: true, a: 'Tengo ' + a[0][1] + ' y ' + a[1][1] + '.', w: ['Me gusta ' + a[0][1] + ' y ' + a[1][1] + '.', 'No tengo ' + a[0][1] + ' ni ' + a[1][1] + '.', '¿Tienes ' + a[0][1] + ' y ' + a[1][1] + '?'], why: 'I\'ve got = tengo.' }; } },
+    { k: 'xt-day', s: 's6', p: ['Preguntar por el horario es como preguntar qué toca cada día.', 'Have you got + asignatura + on + día de la semana?', 'Have you got Art on Monday? = ¿Tienes Plástica el lunes?'], t: function(){
+      var s = pick(I2_SUB.slice(0, 8)), d = pick(I_DAYS.slice(0, 5));
+      return { q: '¿Qué significa?', big: 'Have you got ' + s[0] + ' on ' + d[0] + '?', speak: 'Have you got ' + s[0] + ' on ' + d[0] + '?', long: true, a: '¿Tienes ' + s[1] + ' el ' + d[1] + '?', w: ['¿Te gusta ' + s[1] + ' el ' + d[1] + '?', 'Tengo ' + s[1] + ' el ' + d[1] + '.', '¿Qué tienes el ' + d[1] + '?'], why: 'Have you got…? = ¿Tienes…? y on ' + d[0] + ' = el ' + d[1] + '.' }; } },
+    { k: 'xt-sched', s: 's6', p: ['Mirar el horario es como mirar el menú: si el plato está, dices «sí»; si no está, dices «no».', 'Busca el día y mira si está la asignatura. Si está: Yes, I have. Si no está: No, I haven\'t.', 'Monday: Art and Maths. —Have you got Art on Monday? —Yes, I have.'], t: function(){
+      var d = pick(I_DAYS.slice(0, 5)), two = shuffle(I2_SUB.slice(0, 8)), has = two.slice(0, 2), yes = Math.random() < .5, ask = yes ? pick(has) : two[2 + Math.floor(Math.random() * 6)];
+      return { q: 'Mira el horario del ' + d[1] + ' y contesta.', big: d[0] + ': ' + has[0][0] + ' and ' + has[1][0], say: 'Have you got ' + ask[0] + ' on ' + d[0] + '?', long: true, a: yes ? 'Yes, I have.' : 'No, I haven\'t.', w: yes ? ['No, I haven\'t.', 'Yes, I do.', 'No, I don\'t.'] : ['Yes, I have.', 'No, I don\'t.', 'Yes, I do.'], why: 'El ' + d[1] + ' hay ' + has[0][0] + ' y ' + has[1][0] + ', así que ' + (yes ? 'sí tienes ' + ask[0] + ': Yes, I have.' : 'no tienes ' + ask[0] + ': No, I haven\'t.') }; } },
+    /* ---- 7. Hacer amigos y la biblioteca (libro, págs. 21-23): se practica, no entra en el examen ---- */
+    { k: 'xl-noise', s: 's7', q: '¿Qué significa «Don\'t make a noise in the library!»?', a: '¡No hagas ruido en la biblioteca!', w: ['¡Lee un libro en la biblioteca!', '¡Ve a la biblioteca!', '¡Habla alto en la biblioteca!'], long: true,
+      why: 'Don\'t make a noise = no hagas ruido; library = biblioteca.',
+      p: ['La biblioteca es como un bosque dormido: hay que estar en silencio.', 'Don\'t = no (para dar una orden); noise = ruido.', 'Shhh! Don\'t make a noise in the library!'] },
+    { k: 'xl-lib', s: 's7', q: '¿Quién es «the librarian»?', a: 'La persona que cuida la biblioteca y ayuda a elegir libros', w: ['El autor de un libro', 'Un alumno nuevo', 'La profesora de Música'], long: true,
+      why: 'Librarian = bibliotecario o bibliotecaria.',
+      p: ['Library es la biblioteca y librarian, la persona que la cuida: como «pastelería» y «pastelero».', 'El librarian te ayuda a encontrar el libro que necesitas.', 'Hello! I\'m the new librarian.'] },
+    { k: 'xl-friends', s: 's7', p: ['Hacer amigos es como abrir una puerta: hace falta una buena frase para llamar.', 'Pregunta el nombre, si tiene hermanos o si quiere jugar.', 'Hi, what\'s your name? Do you want to play a game?'], t: function(){
+      var it = pick([['Have you got any brothers or sisters?', '¿Tienes hermanos o hermanas?'], ['Do you want to play a game?', '¿Quieres jugar a un juego?'], ['Hi, what\'s your name?', 'Hola, ¿cómo te llamas?'], ['Nice to meet you.', 'Encantado de conocerte.']]);
+      var oth = ['¿Tienes hermanos o hermanas?', '¿Quieres jugar a un juego?', 'Hola, ¿cómo te llamas?', 'Encantado de conocerte.', '¿Cuántos años tienes?'].filter(function(x){ return x !== it[1]; });
+      return { q: '¿Qué significa?', big: it[0], speak: it[0], long: true, a: it[1], w: shuffle(oth).slice(0, 3), why: it[0] + ' = ' + it[1] }; } },
+    { k: 'xl-rec', s: 's7', q: '¿Qué es «a recorder»?', a: 'Una flauta dulce', w: ['Un ordenador', 'Una grabadora de vídeo', 'Un balón'],
+      why: 'Recorder es la flauta dulce que tocas en Music.',
+      p: ['Recorder es la flauta del cole: la que soplas en clase de Music.', 'Es una palabra que solo hay que memorizar, porque no se parece al español.', 'I\'ve got Music today. I need my recorder!'] }
+  ];
+  var I2_BOOK = ['xl-noise', 'xl-lib', 'xl-friends', 'xl-rec'];
+  I2_BANK.forEach(function(e){ if (I2_BOOK.indexOf(e.k) !== -1) e.book = 1; });
+  function i2Gens(s){ return I2_BANK.filter(function(e){ return e.s === s; }).map(function(e){ return function(){ return iBuild(e); }; }); }
   var INGLES = [
     { id: 'i1', name: 'Tema 1', title: 'A busy day + apuntes de clase: rutinas, la hora, días, meses, números y más', secs: [
       { id: 's9', name: 'Hello! · Me presento', desc: 'What\'s your name? How old are you?', gens: iGens('s9') },
@@ -2618,6 +2821,15 @@
       { id: 's14', name: 'Instructions · Las órdenes', desc: 'Listen, read, copy, complete, draw…', gens: iGens('s14') },
       { id: 's7', name: 'Phonics: ee, ea', desc: 'Extra del libro · El sonido «iii»', gens: iGens('s7') },
       { id: 's8', name: 'Free time', desc: 'Extra del libro · Mi tiempo libre', gens: iGens('s8') }
+    ] },
+    { id: 'i2', name: 'Tema 2', title: 'My school day + apuntes: asignaturas, Have you got…?, Do you like…? y los libros', secs: [
+      { id: 's1', name: 'School subjects', desc: 'Las asignaturas: Art, Music, Science…', gens: i2Gens('s1') },
+      { id: 's6', name: 'Have you got Art on Monday?', desc: 'Mi horario: What have you got today?', gens: i2Gens('s6') },
+      { id: 's2', name: 'Do you like…?', desc: '¿Te gusta…? Yes, I do / No, I don\'t', gens: i2Gens('s2') },
+      { id: 's3', name: 'Books · Los libros', desc: 'Atlas, cookbook, joke book… y You need…', gens: i2Gens('s3') },
+      { id: 's4', name: 'Have you got a…?', desc: 'Yes, I have / No, I haven\'t · a o an', gens: i2Gens('s4') },
+      { id: 's5', name: 'Things · Las cosas', desc: 'Ball, schoolbag, cupboard, guitar…', gens: i2Gens('s5') },
+      { id: 's7', name: 'Make friends · La biblioteca', desc: 'Del libro (no entra en el examen)', gens: i2Gens('s7') }
     ] }
   ];
   /* @@CIENCIAS-FIN@@ */
@@ -3277,6 +3489,83 @@
         ['vocab', [['📚', 'read books', 'leer libros'], ['🎸', 'play the guitar', 'tocar la guitarra'], ['🎮', 'play computer games', 'jugar a videojuegos'], ['🚴', 'ride my bike', 'montar en bici'], ['🌳', 'go to the park', 'ir al parque'], ['🥋', 'go to karate club', 'ir al club de kárate']]],
         ['phr', [['What\'s your favourite day?', '¿Cuál es tu día favorito?'], ['It\'s Friday.', 'Es el viernes.'], ['Hurry up!', '¡Date prisa!'], ['Remember your football kit.', 'Acuérdate de tu equipación de fútbol.']]],
         ['tip', 'El **weekend** (fin de semana) son Saturday y Sunday. Un **ferry** es un barco que lleva personas y coches.']
+      ] }
+    ] },
+    'ingles-i2': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de inglés del tema 2: las asignaturas, «Have you got…?», «Do you like…?», los libros de la biblioteca y las cosas de la clase. Hemos usado el libro hasta la página 24 y tus apuntes de clase. Son 7 sesiones cortitas, de unos 15 minutos: haz una cada día y en orden. Al acabar cada sesión, practica y márcala como hecha. En la barra de vocabulario puedes buscar cualquier palabra de esta página y oír cómo se dice.', parts: [
+      { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · Las asignaturas: School is cool!', time: '15 min', goal: 'Saber el nombre en inglés de cada asignatura y escribirlo con mayúscula.',
+        words: [['school subjects', 'asignaturas'], ['Picture Dictionary', 'diccionario de dibujos'], ['School is cool!', '¡El cole mola!'], ['Lunch', 'la comida de mediodía'], ['Physical Education', 'Educación Física'], ['Math', 'Matemáticas (como dicen en Estados Unidos)']],
+        b: [
+        ['p', 'Tu horario es como una caja de colores: cada asignatura tiene el suyo. Este es tu **Picture Dictionary** (diccionario de dibujos) de las asignaturas. Toca cada palabra para oírla:'],
+        ['vocab', [['🎨', 'Art', 'Plástica'], ['💬', 'English', 'Inglés'], ['💻', 'IT', 'Informática'], ['➗', 'Maths', 'Matemáticas'], ['🎵', 'Music', 'Música'], ['⚽', 'PE', 'Educación Física'], ['🔬', 'Science', 'Ciencias'], ['¡Hola!', 'Spanish', 'Español'], ['🏛️', 'History', 'Historia']]],
+        ['trick', 'Muchas se parecen al español: **Music** (música), **Science** (ciencias), **History** (historia). Otras son iniciales, como un mote corto: **PE** = **P**hysical **E**ducation (Educación Física) e **IT** = Informática, la clase del ordenador.'],
+        ['oops', 'En inglés las asignaturas se escriben **siempre con mayúscula**: Art, Music, Science. En español no: plástica, música. ¡Igual que los días de la semana!'],
+        ['p', 'En tu ficha «My school day» pone **Math** y en el libro **Maths**. ¡Las dos están bien! En Inglaterra dicen Maths y en Estados Unidos, Math. Y ojo: en esa ficha también sale **Lunch**, que no es una asignatura: es la **comida** de mediodía.'],
+        ['p', 'Y el título de tu cuaderno, **School is cool!**, significa **¡el cole mola!** Aquí «cool» no es «fresquito», sino «genial».'],
+        ['try', ['¿En qué clase cantas y tocas la flauta? Dilo en inglés.', 'Music.']],
+        ['try', ['¿Qué significa PE?', 'Physical Education: Educación Física.']]
+      ] },
+      { sec: 'p2', secs: ['s6'], title: 'Sesión 2 · Mi horario: «Have you got Art on Monday?»', time: '15 min', goal: 'Preguntar y contestar qué asignaturas tienes cada día.',
+        words: [['Have you got…?', '¿Tienes…?'], ['on Monday', 'el lunes'], ['Yes, I have.', 'Sí, la tengo.'], ['No, I haven\'t.', 'No, no la tengo.'], ['What have you got today?', '¿Qué tienes hoy?'], ['I\'ve got…', 'Tengo…'], ['today', 'hoy'], ['timetable', 'horario'], ['Which class are you in?', '¿En qué clase estás?']],
+        b: [
+        ['p', 'Imagina que llega un niño nuevo al cole y quiere saber si estáis en la misma clase. ¡Lo mejor es comparar los horarios! Así se pregunta qué tienes un día (toca cada frase para oírla):'],
+        ['phr', [['Have you got Art on Monday?', '¿Tienes Plástica el lunes?'], ['Yes, I have. I\'ve got Art and Maths.', 'Sí. Tengo Plástica y Matemáticas.'], ['Have you got Science on Tuesday?', '¿Tienes Ciencias el martes?'], ['No, I haven\'t. I\'ve got IT and Spanish.', 'No. Tengo Informática y Español.']]],
+        ['list', ['❓ Para preguntar: **Have you got** + asignatura + **on** + día **?**', '✅ Si la tienes: **Yes, I have.**', '❌ Si no la tienes: **No, I haven\'t.**']],
+        ['trick', 'Con los días de la semana se pone **on**, como si el día fuera una silla donde te sientas: **on** Monday, **on** Friday. ¡Y el día va con mayúscula!'],
+        ['p', 'Y para preguntar qué tienes hoy, se usa **What** (qué):'],
+        ['phr', [['What have you got today?', '¿Qué tienes hoy?'], ['I\'ve got Music and Science.', 'Tengo Música y Ciencias.'], ['I\'ve got Spanish and PE.', 'Tengo Español y Educación Física.']]],
+        ['oops', '**I\'ve got** es la forma corta de **I have got** (tengo). La comilla (\') se come las letras «ha». Y en la respuesta corta no se repite «got»: se dice **Yes, I have**, no «Yes, I have got».'],
+        ['try', ['Tu horario del lunes: English y Music. Have you got Maths on Monday?', 'No, I haven\'t. I\'ve got English and Music.']],
+        ['try', ['¿Cómo se dice «¿Qué tienes hoy?»?', 'What have you got today?']]
+      ] },
+      { sec: 'p3', secs: ['s2'], title: 'Sesión 3 · ¿Te gusta…? «Do you like Maths?»', time: '15 min', goal: 'Preguntar si te gusta una asignatura y contestar con Yes, I do o No, I don\'t.',
+        words: [['Do you like…?', '¿Te gusta…?'], ['like', 'gustar'], ['Yes, I do.', 'Sí, me gusta.'], ['No, I don\'t.', 'No, no me gusta.']],
+        b: [
+        ['p', 'Como en tu cuaderno, ahora preguntamos por los **gustos**. Es como hacer una encuesta en clase:'],
+        ['phr', [['Do you like Maths?', '¿Te gusta mates?'], ['Yes, I do.', 'Sí (me gusta).'], ['No, I don\'t.', 'No (no me gusta).']]],
+        ['trick', 'La pregunta y la respuesta son como una llave y su cerradura: si la pregunta empieza por **Do**, la respuesta lleva **do**: Yes, I **do** / No, I **don\'t**. Si la pregunta es **Have you got…?**, la respuesta lleva **have**: Yes, I **have** / No, I **haven\'t**.'],
+        ['oops', 'No confundas **Do you like Art?** (¿te gusta Plástica?) con **Have you got Art?** (¿tienes Plástica?). Puedes tener una asignatura… ¡y que no te guste mucho!'],
+        ['try', ['Contesta para ti: Do you like Music?', 'Yes, I do. / No, I don\'t.']],
+        ['try', ['¿Cómo se pregunta «¿Te gusta el inglés?»?', 'Do you like English?']]
+      ] },
+      { sec: 'p4', secs: ['s7'], title: 'Sesión 4 · Hacer amigos y la biblioteca', time: '15 min', goal: 'Saludar a alguien nuevo, invitarle a jugar y saber las normas de la biblioteca.',
+        words: [['Hi, what\'s your name?', 'Hola, ¿cómo te llamas?'], ['Nice to meet you.', 'Encantado de conocerte.'], ['Have you got any brothers or sisters?', '¿Tienes hermanos o hermanas?'], ['Do you want to play a game?', '¿Quieres jugar a un juego?'], ['recorder', 'flauta dulce'], ['library', 'biblioteca'], ['librarian', 'bibliotecario, bibliotecaria'], ['quietly', 'en silencio'], ['scary', 'que da miedo'], ['Read every day.', 'Lee todos los días.']],
+        b: [
+        ['p', 'Hacer un amigo nuevo es como abrir una puerta: solo hace falta la frase adecuada para llamar.'],
+        ['phr', [['Hi, what\'s your name?', 'Hola, ¿cómo te llamas?'], ['Nice to meet you.', 'Encantado de conocerte.'], ['Have you got any brothers or sisters?', '¿Tienes hermanos o hermanas?'], ['Yes, I\'ve got a brother.', 'Sí, tengo un hermano.'], ['Do you want to play a game?', '¿Quieres jugar a un juego?'], ['Yes, let\'s start!', '¡Sí, empecemos!']]],
+        ['p', 'En la **library** (biblioteca) manda el **librarian** (la persona que la cuida y te ayuda a elegir libros). Estas son sus frases:'],
+        ['phr', [['Everybody go and choose a book!', '¡Id todos a elegir un libro!'], ['Sit down quietly.', 'Sentaos en silencio.'], ['Shhh! Don\'t make a noise in the library!', '¡Chsss! ¡No hagas ruido en la biblioteca!'], ['Read every day.', 'Lee todos los días.']]],
+        ['tip', 'Una **recorder** es la flauta dulce de clase de Music. Esta sesión es para entender el libro: practícala, pero no entra en el MODO EXAMEN.'],
+        ['try', ['¿Cómo invitas a alguien a jugar?', 'Do you want to play a game?']]
+      ] },
+      { sec: 'p5', secs: ['s3', 's4'], title: 'Sesión 5 · Los libros: «Have you got a cookbook?»', time: '15 min', goal: 'Saber los tipos de libros, cuál necesitas para cada cosa y preguntar si alguien lo tiene.',
+        words: [['book', 'libro'], ['comic book', 'cómic'], ['storybook', 'libro de cuentos'], ['dictionary', 'diccionario'], ['atlas', 'atlas (libro de mapas)'], ['cookbook', 'libro de cocina'], ['joke book', 'libro de chistes'], ['You need…', 'Necesitas…'], ['a / an', 'un, una']],
+        b: [
+        ['p', 'La biblioteca es como un supermercado de libros: en cada estantería hay un tipo distinto. Toca cada uno para oírlo:'],
+        ['vocab', [['💥', 'comic book', 'cómic'], ['🐉', 'storybook', 'libro de cuentos'], ['🔤', 'dictionary', 'diccionario'], ['🗺️', 'atlas', 'atlas (de mapas)'], ['🍳', 'cookbook', 'libro de cocina'], ['😂', 'joke book', 'libro de chistes']]],
+        ['p', 'Cada libro sirve para algo. Si alguien te cuenta lo que quiere, le dices qué libro necesita con **You need…** (necesitas…):'],
+        ['phr', [['I like stories with pictures. — You need a comic book.', 'Me gustan las historias con dibujos. — Necesitas un cómic.'], ['I like maps. — You need an atlas.', 'Me gustan los mapas. — Necesitas un atlas.'], ['I want to make a salad. — You need a cookbook.', 'Quiero hacer una ensalada. — Necesitas un libro de cocina.'], ['I\'m sad. — You need a joke book!', 'Estoy triste. — ¡Necesitas un libro de chistes!'], ['I love adventure stories. — You need a storybook.', 'Me encantan los cuentos de aventuras. — Necesitas un libro de cuentos.'], ['I\'ve got English today. — You need a dictionary.', 'Hoy tengo inglés. — Necesitas un diccionario.']]],
+        ['p', 'Y como en la ficha de tus apuntes, para preguntar si alguien tiene un libro:'],
+        ['phr', [['Have you got a cookbook?', '¿Tienes un libro de cocina?'], ['Yes, I have.', 'Sí, lo tengo.'], ['Have you got an atlas?', '¿Tienes un atlas?'], ['No, I haven\'t.', 'No, no lo tengo.']]],
+        ['trick', '**a** y **an** significan lo mismo: un, una. Delante de una palabra que empieza por vocal se pone **an**, porque así se dice más fácil: **an** atlas. Con las demás, **a**: **a** cookbook, **a** joke book.'],
+        ['oops', 'Fíjate al escribir: **cookbook** y **storybook** van juntos, en una palabra, pero **comic book** y **joke book** van separados. Y **haven\'t** lleva comilla: haven\'t.'],
+        ['try', ['I like maps. ¿Qué libro necesita?', 'You need an atlas.']],
+        ['try', ['¿a o an? Have you got ▢ joke book?', 'a: joke empieza por consonante.']]
+      ] },
+      { sec: 'p6', secs: ['s5'], title: 'Sesión 6 · Las cosas: «Look and say»', time: '10 min', goal: 'Saber el nombre en inglés de las cosas de la actividad de tu cuaderno.',
+        words: [['Look and say', 'mira y di'], ['things', 'cosas'], ['story', 'historia, cuento']],
+        b: [
+        ['p', 'En tu cuaderno hiciste la actividad **Look and say the things that are not in the story** (mira y di las cosas que no están en la historia). Lo importante es aprender el nombre de cada cosa, como los cromos de un álbum:'],
+        ['vocab', [['⚽', 'ball', 'pelota'], ['🎒', 'schoolbag', 'mochila del cole'], ['🐟', 'fish', 'pez'], ['🗄️', 'cupboard', 'armario'], ['🎸', 'guitar', 'guitarra'], ['🐱', 'cat', 'gato'], ['🖊️', 'pen', 'bolígrafo'], ['💻', 'computer', 'ordenador']]],
+        ['trick', '**schoolbag** es school (cole) + bag (bolsa): la bolsa del cole. ¡Dos palabras pegadas!'],
+        ['oops', 'Hay letras que se esconden: en **cupboard** la «p» no suena (se dice «kábord») y en **guitar** la «u» tampoco suena (se dice «guitá»).'],
+        ['try', ['¿Cómo se dice «armario»?', 'cupboard.']],
+        ['try', ['Pregunta si alguien tiene un bolígrafo.', 'Have you got a pen?']]
+      ] },
+      { sec: 'p7', secs: [], modo: true, title: 'Sesión 7 · Repaso final', time: '20 min', goal: 'Comprobar que lo sabes todo y hacer el MODO EXAMEN.',
+        b: [
+        ['p', 'Antes del MODO EXAMEN, repasa esta lista. Si dudas en algo, vuelve a esa sesión:'],
+        ['list', ['¿Sé las asignaturas en inglés y con mayúscula? → Sesión 1', '¿Sé preguntar y contestar «Have you got Art on Monday?» y «What have you got today?»? → Sesión 2', '¿Sé contestar «Do you like…?» con Yes, I do / No, I don\'t? → Sesión 3', '¿Sé los tipos de libros, cuál necesito y cuándo va «a» o «an»? → Sesión 5', '¿Sé el nombre de las cosas (ball, schoolbag, cupboard…)? → Sesión 6']],
+        ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas sobre todo de tus apuntes, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
       ] }
     ] },
     'lengua-l1': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Lengua del tema 1. Son 9 sesiones cortitas: haz una cada día y en orden. Lee con calma, mira los ejemplos, contesta las preguntas de «¡Ahora tú!» y luego practica. En la barra de palabras clave puedes buscar qué significa cada palabra importante.', parts: [
@@ -6424,6 +6713,7 @@
   MODO['ciencias-c2'] = A_BANK;
   /* el MODO EXAMEN de Inglés sale de los apuntes de clase */
   MODO['ingles-i1'] = I_BANK.filter(function(e){ return !e.book; });
+  MODO['ingles-i2'] = I2_BANK.filter(function(e){ return !e.book; });
   /* ================= MODO EXAMEN con la profe =================
      20 preguntas fijas del tema (MODO), sin corregir hasta el final. El botón «Profesor» abre la explicación ya escrita
      de esa pregunta (sin cuenta ni conexión): metáfora, idea y ejemplo. Se puede escuchar con la voz del dispositivo. */
@@ -6541,7 +6831,7 @@
   }
   function profButton(){ var b = el('button', 'btn prof'); b.type = 'button'; b.innerHTML = PROF_FACE + '<span>Profesor</span>'; b.setAttribute('aria-expanded', 'false'); return b; }
   /* de dónde salen las preguntas, si no es del libro */
-  var MODO_SRC = { 'ingles-i1': 'lo que hay en tus apuntes de clase (las fichas y el cuaderno)' };
+  var MODO_SRC = { 'ingles-i1': 'lo que hay en tus apuntes de clase (las fichas y el cuaderno)', 'ingles-i2': 'tus apuntes de clase y lo que habéis dado del libro (hasta la página 24)' };
   function modoIntro(t){
     clear(); hush();
     var sj = t.subject, p = loadP();
