@@ -655,6 +655,7 @@
       return { hay: !!sintesis && voces.length > 0, en: en ? en.name : '', es: es ? es.name : '', grabadas: Object.keys(grabados).length };
     }
     return { desbloquear: desbloquear, decir: decir, parar: parar, cargarIndice: cargarIndice, informe: informe,
+             tieneGrabado: function(f){ return !!grabado(f); },
              alMover: function(f){ avisar = f; }, apertura: function(){ return nivel; }, ocupada: function(){ return sonando; } };
   })();
 
@@ -1109,7 +1110,27 @@
         }, function(){ throw { mensaje: '' }; });
       });
     }
-    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar };
+    /* La voz de Lupi para lo que dice en directo (Inworld, de pago): el intermediario devuelve el audio de cada trozo.
+       Si tarda más de 6 s o falla, se sigue sin él y habla la voz del aparato. Devuelve una dirección por trozo (o '') */
+    function voz(piezas){
+      var pedido = fetch(DIRECCION + '/voz', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ codigo: ficha.codigo || '', piezas: piezas.map(function(p){ return { t: p.t, l: p.l }; }) })
+      }).then(function(r){ return r.ok ? r.json() : { audios: [] }; }).then(function(j){
+        return piezas.map(function(p, i){
+          var b64 = j && j.audios && j.audios[i], bin, k, u8;
+          if (!b64) return '';
+          try {
+            bin = atob(b64); u8 = new Uint8Array(bin.length);
+            for (k = 0; k < bin.length; k++) u8[k] = bin.charCodeAt(k);
+            return URL.createObjectURL(new Blob([u8], { type: 'audio/mpeg' }));
+          } catch (e) { return ''; }
+        });
+      });
+      var espera = new Promise(function(ok){ setTimeout(function(){ ok(piezas.map(function(){ return ''; })); }, 6000); });
+      return Promise.race([pedido, espera]).catch(function(){ return piezas.map(function(){ return ''; }); });
+    }
+    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar, voz: voz };
   })();
   var LIBRE = { id: 'libre', libre: true, en: 'Ask me anything', es: 'Pregúntame lo que quieras', pasos: [] };
 
@@ -1118,6 +1139,8 @@
     var escena = null, n = -1, paso = null, txtQ = '', fase = '', fallos = 0, ayudado = false, espera = null, d = {}, ganadas = 0, lento = false, vivo = 0;
     var hilo, glosa, pista, ops, entrada, micro, campo, ayudas, estado, puntos, globoQ = null;
     var libre = false, memoria = [], idiomaMicro = 'es', botonIdioma = null;   /* charla libre: lo que se lleva hablado y en qué idioma habla el niño al micrófono */
+    var enDirecto = null;   /* charla libre: la frase en inglés de Lupi con su audio de Inworld, para «Repite» y «Más despacio» */
+    function fraseActual(){ return libre && enDirecto && enDirecto.t === actual() ? enDirecto : { t: actual(), l: 'en' }; }
 
     function bilingue(){ return ficha.bilingue !== false; }   /* Lupi lo dice también en español, salvo que el niño lo quite */
     function faciles(){ return ficha.edad <= 8; }             /* a los pequeños se les enseñan siempre respuestas para tocar */
@@ -1438,10 +1461,10 @@
       ayudas = el('div', 'il-ayudas');
       function ayuda(texto, alPulsar){ var x = el('button', 'il-ayuda', texto); x.type = 'button'; x.addEventListener('click', alPulsar); ayudas.appendChild(x); return x; }
       ayuda('🤔 No lo entiendo', noEntiendo);
-      ayuda('🔁 Repite', function(){ if (fase === 'pregunta') decir([{ t: actual(), l: 'en' }]); });
+      ayuda('🔁 Repite', function(){ if (fase === 'pregunta') decir([fraseActual()]); });
       ayuda('🐢 Más despacio', function(ev){
         lento = !lento; ev.currentTarget.setAttribute('aria-pressed', lento ? 'true' : 'false');
-        if (fase === 'pregunta') decir([{ t: actual(), l: 'en' }]);
+        if (fase === 'pregunta') decir([fraseActual()]);
       }).setAttribute('aria-pressed', lento ? 'true' : 'false');
       /* Lupi lo dice todo en inglés y en español; con este botón el niño puede dejar solo el inglés */
       ayuda(bilingue() ? '🔊 Inglés y español' : '🔊 Solo inglés', function(ev){
@@ -1462,7 +1485,7 @@
           if (g === globoQ && fase === 'pregunta') ayudado = true;
           subtitulo(g);
           /* en la charla libre, el español de Lupi puede llevar inglés: cada trozo con su voz */
-          decir(g.getAttribute('data-voz') ? partirEs(g.getAttribute('data-voz')) : [{ t: g.getAttribute('data-es'), l: 'es' }]);
+          decir(g.piezasEs || (g.getAttribute('data-voz') ? partirEs(g.getAttribute('data-voz')) : [{ t: g.getAttribute('data-es'), l: 'es' }]));
         }
       });
       micro.addEventListener('click', alMicro);
@@ -1497,11 +1520,25 @@
         if (mio !== vivo) return;
         memoria.push({ q: 'nino', t: texto }, { q: 'lupi', en: r.en, es: r.es || '' });
         if (memoria.length > 12) memoria = memoria.slice(-12);
-        Lupi.gesto(''); estado.textContent = ''; fase = 'pregunta'; txtQ = r.en;
+        txtQ = r.en;
         globoQ = globo('lupi', r.en, verEs(r.es));
         if (r.es) globoQ.setAttribute('data-voz', r.es);
         if (r.escucha) idiomaDelMicro(r.escucha);
-        decir(bilingue() && r.es ? [{ t: r.en, l: 'en' }].concat(partirEs(r.es)) : [{ t: r.en, l: 'en' }], r.gesto || '');
+        var en = { t: r.en, l: 'en' }, es = r.es ? partirEs(r.es) : [], g = globoQ;
+        var frases = bilingue() && es.length ? [en].concat(es) : [en];
+        enDirecto = en; g.piezasEs = es.length ? es : null;
+        function hablarYa(){
+          if (mio !== vivo) return;
+          Lupi.gesto(''); estado.textContent = ''; fase = 'pregunta';
+          decir(frases, r.gesto || '');
+        }
+        /* con la voz de pago (Inworld), antes se pide el audio de lo que no está grabado; mientras, Lupi sigue pensando */
+        var pedir = r.voz ? frases.filter(function(f){ return !Voz.tieneGrabado(f); }) : [];
+        if (!pedir.length) return hablarYa();
+        Cerebro.voz(pedir).then(function(urls){
+          pedir.forEach(function(f, i){ if (urls[i]) f.archivo = urls[i]; });
+          hablarYa();
+        });
       }, function(e){
         if (mio !== vivo) return;
         Lupi.gesto(''); fase = 'pregunta';
