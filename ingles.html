@@ -1518,7 +1518,8 @@
       fase = 'pensando'; estado.textContent = 'Lupi está pensando…'; Lupi.gesto('pensar', 0);
       Cerebro.preguntar(texto, memoria, voz).then(function(r){
         if (mio !== vivo) return;
-        memoria.push({ q: 'nino', t: texto }, { q: 'lupi', en: r.en, es: r.es || '' });
+        /* revision: lo que Lupi comprobó antes de contestar (no se enseña), para que siga haciéndolo en la conversación */
+        memoria.push({ q: 'nino', t: texto }, { q: 'lupi', en: r.en, es: r.es || '', revision: r.revision || '' });
         if (memoria.length > 12) memoria = memoria.slice(-12);
         txtQ = r.en;
         globoQ = globo('lupi', r.en, verEs(r.es));
