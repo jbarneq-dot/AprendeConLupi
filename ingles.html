@@ -151,6 +151,7 @@
   .il-estrellas{margin:0 0 10px; font-family:var(--il-display); font-weight:800; font-size:36px; line-height:1; color:#B26A00}
   .il-fin .il-fila{justify-content:center}
   .il-nota{margin:10px 0 0; font-size:14.5px; line-height:1.35; color:var(--il-soft)}
+  #microAyuda{white-space:pre-line; color:var(--il-ink, #2B2250); font-weight:600}   /* pasos para desbloquear el micrófono, uno por línea */
 
   /* ----- ventanas: empezar y ficha ----- */
   /* la ventana se centra con margin:auto: si no cabe, se desliza la pantalla entera y no se corta por arriba */
@@ -1892,21 +1893,34 @@
   function plataforma(){
     var ua = navigator.userAgent || '';
     if (/iPad|iPhone|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
-    return /Android/.test(ua) ? 'android' : 'pc';
+    if (/Android/.test(ua)){
+      if (/; wv\)/.test(ua)) return 'android-app';        /* abierta dentro de otra aplicación */
+      if (/SamsungBrowser/.test(ua)) return 'android-samsung';
+      return 'android';
+    }
+    return 'pc';
   }
   function ayudaMicro(motivo){
     var p = plataforma();
     if (motivo === 'not-allowed'){
-      if (p === 'ios') return 'Para desbloquearlo en el iPad: pulsa «aA» a la izquierda de la dirección de la página → «Ajustes del sitio web» → «Micrófono» → «Permitir». Después recarga la página y vuelve a pulsar este botón.';
-      if (p === 'android') return 'Para desbloquearlo en la tableta: toca el icono que hay a la izquierda de la dirección de la página (un candado o unas rayitas) → «Permisos» → «Micrófono» → «Permitir». Después recarga la página y vuelve a pulsar este botón.';
+      if (p === 'ios') return 'Para desbloquearlo en el iPad:\n1. En Safari, pulsa «aA» a la izquierda de la dirección → «Ajustes del sitio web» → «Micrófono» → «Permitir».\n' +
+        '2. Si no sale: Ajustes del iPad → «Safari» → «Micrófono» → «Permitir».\n3. Si la tableta tiene «Tiempo de uso»: Ajustes → «Tiempo de uso» → «Restricciones» → «Micrófono» → «Permitir cambios».\n4. Recarga la página y vuelve a pulsar este botón.';
+      if (p === 'android-app') return 'La página está abierta dentro de otra aplicación, que no deja usar el micrófono. Ábrela en Chrome: pulsa ⋮ (arriba a la derecha) → «Abrir en Chrome» o «Abrir en el navegador».';
+      if (p === 'android-samsung') return 'Para desbloquearlo en Samsung Internet:\n1. Menú ≡ → «Ajustes» → «Sitios y descargas» → «Permisos de sitios» → «Micrófono» → quita el bloqueo de esta página.\n' +
+        '2. Ajustes de la tableta → «Aplicaciones» → «Samsung Internet» → «Permisos» → «Micrófono» → «Permitir».\n3. Recarga la página y vuelve a pulsar este botón. Si sigue sin ir, ábrela con Google Chrome.';
+      if (p === 'android') return 'Para desbloquearlo en la tableta (Chrome):\n1. En Chrome, pulsa ⋮ (arriba a la derecha) → «Configuración» → «Configuración de sitios» → «Micrófono»: tiene que estar activado. Si esta página sale en «Bloqueados», tócala → «Permitir».\n' +
+        '2. Ajustes de la tableta → «Aplicaciones» → «Chrome» → «Permisos» → «Micrófono» → «Permitir solo mientras se usa la aplicación».\n' +
+        '3. Si es una tableta con control parental (Family Link), quien la controla tiene que permitir el micrófono a Chrome.\n4. Recarga la página y vuelve a pulsar este botón: cuando Chrome pregunte, pulsa «Permitir».';
       return 'Para desbloquearlo: pulsa el icono que hay a la izquierda de la dirección de la página → «Micrófono» → «Permitir». Después recarga la página y vuelve a pulsar este botón.';
     }
     if (motivo === 'service-not-allowed' || motivo === 'sin'){
       if (p === 'ios') return 'En el iPad hay que abrirlo con Safari y tener activado el dictado: Ajustes del iPad → General → Teclado → «Activar dictado».';
-      if (p === 'android') return 'En la tableta, ábrelo con Google Chrome. Si ya es Chrome, comprueba que la aplicación de Google está instalada y al día.';
+      if (p === 'android-app') return 'La página está abierta dentro de otra aplicación. Ábrela en Chrome: pulsa ⋮ (arriba a la derecha) → «Abrir en Chrome».';
+      if (p === 'android' || p === 'android-samsung') return 'En la tableta, ábrelo con Google Chrome. Si ya es Chrome, comprueba que la aplicación de Google está instalada y al día.';
       return 'Ábrelo con Google Chrome o con Microsoft Edge.';
     }
     if (motivo === 'audio-capture') return 'Comprueba que el aparato tiene micrófono y que ninguna otra aplicación lo está usando.';
+    if (motivo === 'ocupado') return 'Otra aplicación está usando el micrófono. Ciérrala y vuelve a pulsar este botón.';
     if (motivo === 'network') return 'Para pasar la voz a texto hace falta internet.';
     if (motivo === 'espera') return 'Si el navegador te ha preguntado, pulsa «Permitir» y vuelve a pulsar este botón.';
     return '';
@@ -1928,18 +1942,33 @@
       }).catch(function(){});
     } catch (e) {}
   }
-  /* Prueba el micrófono igual que lo usa Lupi: así el navegador pide permiso (dentro del toque, como debe ser)
-     y se ve si el servicio que pasa la voz a texto funciona en este aparato */
+  /* Primero se pide el micrófono como tal (así, si a la tableta le falta dar permiso al navegador, también lo pide);
+     después se prueba igual que lo usa Lupi, para ver si el servicio que pasa la voz a texto funciona */
   $('btnMicro').addEventListener('click', function(){
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition, r = null, listo = false, tope = 0;
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) return verMicro('Este navegador no puede pasar la voz a texto ✖', 'sin');
     Oido.cancelar();
     verMicro('Comprobando… Si el navegador pregunta, pulsa «Permitir».', '');
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return probarVoz(SR);
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
+      s.getTracks().forEach(function(t){ t.stop(); });
+      probarVoz(SR, true);
+    }, function(err){
+      var n = err && err.name;
+      verMicro(n === 'NotFoundError' ? 'No encuentro ningún micrófono ✖' : n === 'NotReadableError' ? 'El micrófono está ocupado ✖' : 'Micrófono: bloqueado ✖',
+               n === 'NotFoundError' ? 'audio-capture' : n === 'NotReadableError' ? 'ocupado' : 'not-allowed');
+    });
+  });
+  /* conMicro: el navegador ya ha dado el micrófono. Si aun así no deja empezar a escuchar desde aquí, no es un bloqueo:
+     es que en este navegador hay que tocar el botón para hablar */
+  function probarVoz(SR, conMicro){
+    var r = null, listo = false, tope = 0;
     function fin(motivo){
       if (listo) return;
       listo = true; clearTimeout(tope);
       try { r.abort(); } catch (x) {}
       if (!motivo) return verMicro('Micrófono: activado ✔ Ya puedes hablar con Lupi.', '');
+      if (conMicro && (motivo === 'not-allowed' || motivo === 'espera')) return verMicro('Micrófono: activado ✔ En este aparato, para hablar con Lupi mantén pulsado 🎤.', '');
       verMicro(motivo === 'not-allowed' ? 'Micrófono: bloqueado ✖' : motivo === 'service-not-allowed' ? 'Este navegador no deja pasar la voz a texto ✖'
              : motivo === 'audio-capture' ? 'No encuentro ningún micrófono ✖' : motivo === 'espera' ? 'Esperando el permiso…'
              : motivo === 'network' ? 'Sin internet no se puede pasar la voz a texto ✖' : 'No se ha podido comprobar ✖', motivo);
@@ -1953,7 +1982,7 @@
       r.start();
       tope = setTimeout(function(){ fin('espera'); }, 10000);
     } catch (x) { fin('not-allowed'); }
-  });
+  }
   function abrirFicha(ajustes){
     $('fichaTitulo').textContent = ajustes ? 'Ajustes' : 'Antes de empezar';
     $('fichaAviso').textContent = ajustes ? 'Esta parte es para personas mayores.' : 'Esto lo rellena una persona mayor, solo la primera vez.';
