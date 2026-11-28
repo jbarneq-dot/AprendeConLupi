@@ -6,7 +6,7 @@ Juego para aprender inglés hablando y escuchando a Lupi. La página es `ingles.
 
 Hecho: la entrada, el menú, Lupi animada y, en «Habla con Lupi», cinco conversaciones guiadas de siete preguntas (saludos, colores, animales, comida y números) y la charla libre («Pregúntame lo que quieras»).
 
-Falta: terminar de grabar la voz de Lupi (va por partes; mientras, las frases sin grabar suenan con la voz del aparato) y las lecciones.
+Falta: las lecciones. Mientras no tengan contenido, «Niveles», «Temas», «Cursos» y «Trabajos» no salen en el menú (llevan `pronto: true` en `PUERTAS`; se quita cuando tengan lecciones). La voz de Lupi ya está grabada entera; lo que contesta en la charla libre suena con su voz de Inworld o, si falla, con la del aparato.
 
 Lupi habla despacio y dice cada frase en inglés y en español. El niño puede dejar solo el inglés con el botón «Inglés y español».
 

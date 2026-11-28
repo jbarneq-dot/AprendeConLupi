@@ -393,14 +393,15 @@
   function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   /* ===== Contenido del menú. Cada frase lleva su idioma: 'en' inglés, 'es' español ===== */
+  /* pronto: true → todavía sin lecciones; no sale en el menú hasta que tenga contenido (se quita y vuelve a salir) */
   var PUERTAS = [
-    { id: 'niveles', es: 'Niveles', en: 'Levels', emoji: '📶', color: '#FFE8C2', gesto: 'pensar',
+    { id: 'niveles', es: 'Niveles', en: 'Levels', emoji: '📶', color: '#FFE8C2', gesto: 'pensar', pronto: true,
       dice: [{ t: 'Levels.', l: 'en' }, { t: 'Elige tu nivel, de Básico a Experto.', l: 'es' }] },
-    { id: 'temas', es: 'Temas', en: 'Topics', emoji: '🎨', color: '#E3F6D8', gesto: 'animo',
+    { id: 'temas', es: 'Temas', en: 'Topics', emoji: '🎨', color: '#E3F6D8', gesto: 'animo', pronto: true,
       dice: [{ t: 'Topics.', l: 'en' }, { t: 'Toca un tema y escucha cómo se dice en inglés.', l: 'es' }] },
-    { id: 'cursos', es: 'Cursos', en: 'Courses', emoji: '🎒', color: '#DDE9FF', gesto: 'pensar',
+    { id: 'cursos', es: 'Cursos', en: 'Courses', emoji: '🎒', color: '#DDE9FF', gesto: 'pensar', pronto: true,
       dice: [{ t: 'Courses.', l: 'en' }, { t: 'Aquí están los cursos, según tu edad.', l: 'es' }] },
-    { id: 'trabajos', es: 'Trabajos', en: 'Projects', emoji: '✏️', color: '#FFE0E6', gesto: 'animo',
+    { id: 'trabajos', es: 'Trabajos', en: 'Projects', emoji: '✏️', color: '#FFE0E6', gesto: 'animo', pronto: true,
       dice: [{ t: 'Projects.', l: 'en' }, { t: 'Trabajos para usar lo que aprendes.', l: 'es' }] },
     { id: 'habla', es: 'Habla con Lupi', en: 'Talk to Lupi', emoji: '💬', color: '#E9E0FF', gesto: 'escuchar',
       dice: [{ t: "Let's talk!", l: 'en' }, { t: 'Elige de qué quieres hablar.', l: 'es' }] }
@@ -1696,10 +1697,10 @@
     }
   };
   function pintarMenu(){
-    var m = $('vMenu');
+    var m = $('vMenu'), hay = PUERTAS.filter(function(p){ return !p.pronto; });
     m.innerHTML = '';
-    PUERTAS.forEach(function(p, i){
-      var b = el('button', 'il-puerta' + (i === PUERTAS.length - 1 ? ' ancha' : ''));
+    hay.forEach(function(p, i){
+      var b = el('button', 'il-puerta' + (i === hay.length - 1 && (hay.length % 2) ? ' ancha' : ''));
       b.type = 'button';
       b.innerHTML = '<span class="il-disco" style="background:' + p.color + '" aria-hidden="true">' + p.emoji + '</span>' +
         '<span><span class="il-pn">' + esc(p.es) + '</span><span class="il-pe" lang="en">' + esc(p.en) + '</span></span>';
