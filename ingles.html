@@ -712,36 +712,70 @@
 
   /* ===== Oído: el micrófono del navegador pasa la voz a texto ===== */
   var Oido = (function(){
-    var rec = null;
+    /* Escucha hasta que el niño pulsa otra vez el micrófono: las pausas al pensar no lo cortan.
+       Si el navegador deja de escuchar por su cuenta, se vuelve a abrir. Por si se le olvida pulsar:
+       para solo tras 8 s callado después de hablar, o a los 30 s. */
+    var rec = null, TOPE = 30000, CALLADO = 8000;
     function clase(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
-    function cancelar(){ if (rec){ rec.cancelado = true; try { rec.abort(); } catch (e) {} rec = null; } }
-    function terminar(){ if (rec){ try { rec.stop(); } catch (e) {} } }
+    function cancelar(){ if (rec){ rec.cancelado = true; clearInterval(rec.reloj); try { rec.r.abort(); } catch (e) {} rec = null; } }
+    function terminar(){ if (rec){ rec.parado = true; try { rec.r.stop(); } catch (e) {} } }
+    /* lo dicho, en trozos terminados; cada trozo con sus posibles lecturas */
+    function texto(trozos){ return trozos.map(function(t){ return t[0]; }).join(' '); }
+    function lecturas(trozos){
+      /* algunos móviles repiten en cada trozo lo del anterior: ese trozo sobra */
+      var t = trozos.filter(function(x, i){ var s = trozos[i + 1]; return !s || s[0].toLowerCase().indexOf(x[0].toLowerCase()) !== 0; });
+      if (t.length < 2) return t[0] || [];
+      var antes = texto(t.slice(0, -1));
+      return t[t.length - 1].map(function(a){ return antes + ' ' + a; });
+    }
     /* op: alOir(lo que va entendiendo), alFinal([lo que puede haber dicho, de más a menos probable]), alFallo(motivo) */
     function escuchar(op){
-      var SR = clase(), r, oido = null, motivo = '', tope = 0;
+      var SR = clase(), yo;
       if (!SR) return false;
       cancelar();
-      r = new SR();
-      r.lang = op.idioma === 'es' ? 'es-ES' : 'en-GB'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 4;
-      r.onresult = function(ev){
-        var res = ev.results[ev.results.length - 1], alts = [], k;
-        for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript) alts.push(res[k].transcript);
-        if (!alts.length) return;
-        if (res.isFinal) oido = alts; else if (op.alOir) op.alOir(alts[0]);
-      };
-      r.onerror = function(ev){ motivo = ev.error || 'error'; };
-      r.onend = function(){
-        clearTimeout(tope);
-        if (rec === r) rec = null;
-        if (r.cancelado) return;
-        if (oido) op.alFinal(oido); else op.alFallo(motivo || 'no-speech');
-      };
-      rec = r;
-      try { r.start(); } catch (e) { rec = null; return false; }
-      tope = setTimeout(function(){ try { r.stop(); } catch (e) {} }, 9000);
+      yo = { r: null, hecho: [], motivo: '', empezo: Date.now(), ultimo: 0, parado: false, cancelado: false, reloj: 0 };
+      function acabar(){
+        clearInterval(yo.reloj);
+        if (rec === yo) rec = null;
+        var l = lecturas(yo.hecho);
+        if (l.length) op.alFinal(l); else op.alFallo(yo.motivo || 'no-speech');
+      }
+      function abrir(){
+        var r = new SR(), aqui = [];
+        r.lang = op.idioma === 'es' ? 'es-ES' : 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 4;
+        r.onresult = function(ev){
+          var fin = [], prov = '', i, k, res, alts;
+          for (i = 0; i < ev.results.length; i++){
+            res = ev.results[i]; alts = [];
+            for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript && res[k].transcript.trim()) alts.push(res[k].transcript.trim());
+            if (!alts.length) continue;
+            if (res.isFinal) fin.push(alts); else prov += ' ' + alts[0];
+          }
+          aqui = fin; yo.ultimo = Date.now();
+          if (op.alOir) op.alOir((texto(yo.hecho.concat(aqui)) + prov).trim());
+        };
+        /* «no-speech» solo quiere decir que aún no ha oído nada: se sigue escuchando */
+        r.onerror = function(ev){ if (ev.error !== 'no-speech' && ev.error !== 'aborted') yo.motivo = ev.error || 'error'; };
+        r.onend = function(){
+          yo.hecho = yo.hecho.concat(aqui); aqui = [];
+          if (yo.cancelado) return;
+          if (!yo.parado && !yo.motivo && Date.now() - yo.empezo < TOPE){
+            try { abrir(); return; } catch (e) {}
+          }
+          acabar();
+        };
+        yo.r = r;
+        r.start();
+      }
+      rec = yo;
+      try { abrir(); } catch (e) { rec = null; return false; }
+      yo.reloj = setInterval(function(){
+        var ahora = Date.now();
+        if (ahora - yo.empezo > TOPE || (yo.ultimo && ahora - yo.ultimo > CALLADO)) terminar();
+      }, 500);
       return true;
     }
-    return { disponible: function(){ return !!clase(); }, activo: function(){ return !!rec; }, escuchar: escuchar, terminar: terminar, cancelar: cancelar };
+    return { disponible: function(){ return !!clase(); }, activo: function(){ return !!rec; }, escuchar: escuchar, terminar: terminar, cancelar: cancelar, lecturas: lecturas };
   })();
 
   /* ===== Conversaciones guiadas: lo que Lupi pregunta y lo que sabe entender ===== */
