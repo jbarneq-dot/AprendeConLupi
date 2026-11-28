@@ -19,7 +19,7 @@ Lupi habla despacio y dice cada frase en inglés y en español. El niño puede d
 - En la charla libre el niño pregunta lo que quiera, en español o en inglés. La pregunta va al intermediario, que es quien habla con la inteligencia artificial; la página no guarda la conversación.
 - Cada conversación terminada da estrellas, que se suman a las de los demás juegos.
 
-El micrófono usa el servicio del propio navegador para pasar la voz a texto. Funciona en Chrome, Edge y Safari, y no en Firefox. El juego no guarda la voz.
+Con el código de la charla libre, lo que dice el niño se graba en la página y lo pasa a texto el intermediario, que entiende el español y el inglés a la vez y no guarda nada. Sin código, o si eso falla, se usa el servicio del propio navegador, que solo entiende el idioma que se le pone (funciona en Chrome, Edge y Safari, y no en Firefox). El juego no guarda la voz.
 
 ## Qué hay aquí
 

@@ -146,7 +146,8 @@
   .il-entrada{display:flex; align-items:center; gap:10px; margin-top:12px}
   .il-micro{flex:none; width:64px; height:64px; padding:0; border:0; border-radius:50%; background:var(--il-accent); font-size:28px; line-height:1; box-shadow:0 5px 0 #B83F20;
     touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}   /* se mantiene pulsado: sin menú ni selección al dejar el dedo */
-  .il-micro.oyendo{background:#D92D2D; box-shadow:0 5px 0 #9E1F1F; animation:il-late 1s ease-in-out infinite}
+  .il-micro.oyendo{background:#D92D2D; box-shadow:0 5px 0 #9E1F1F, 0 0 0 calc(var(--nivel, 0) * 18px) rgba(217,45,45,.28); animation:il-late 1s ease-in-out infinite;
+    transition:box-shadow 90ms linear}   /* el aro crece con la voz: así se ve que Lupi oye */
   .il-ayuda.resalta{background:#FFE9A8; border-color:#E0A800; animation:il-late 1.2s ease-in-out infinite}   /* Lupi ofrece pasar */
   @keyframes il-late{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
   .il-entrada .il-input{flex:1; min-width:0; min-height:56px}
@@ -677,7 +678,7 @@
       var en = vozPara('en'), es = vozPara('es');
       return { hay: !!sintesis && voces.length > 0, en: en ? en.name : '', es: es ? es.name : '', grabadas: Object.keys(grabados).length };
     }
-    return { desbloquear: desbloquear, decir: decir, parar: parar, cargarIndice: cargarIndice, informe: informe,
+    return { desbloquear: desbloquear, contexto: function(){ return ctx; }, decir: decir, parar: parar, cargarIndice: cargarIndice, informe: informe,
              tieneGrabado: function(f){ return !!grabado(f); },
              alMover: function(f){ avisar = f; }, apertura: function(){ return nivel; }, ocupada: function(){ return sonando; } };
   })();
@@ -734,17 +735,126 @@
   }
   function callar(){ Voz.parar(); marcar(-1); }
 
-  /* ===== Oído: el micrófono del navegador pasa la voz a texto ===== */
+  /* ===== Grabadora: el micrófono como sonido, para el oído de Lupi =====
+     Da lo que oye el micrófono en trozos de unos 40 ms. Usa el mismo sonido del navegador que la voz de Lupi. */
+  var Grabadora = (function(){
+    var flujo = null, fuente = null, nodo = null, mudo = null, oyente = null, soltar = 0, abriendo = null;
+    var TROZO = 2048;
+    var CODIGO = 'class G extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(' + TROZO + ');this.n=0}' +
+      'process(e){var c=e[0]&&e[0][0],k;if(c)for(k=0;k<c.length;k++){this.b[this.n++]=c[k];if(this.n===' + TROZO + '){this.port.postMessage(this.b,[this.b.buffer]);this.b=new Float32Array(' + TROZO + ');this.n=0}}return true}}' +
+      "registerProcessor('lupi-oido',G)";
+    function hay(){ return !!(window.isSecureContext && navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
+    function recibir(m){ if (oyente) oyente(m); }
+    function viejo(c){
+      nodo = c.createScriptProcessor(TROZO, 1, 1);
+      nodo.onaudioprocess = function(ev){ recibir(new Float32Array(ev.inputBuffer.getChannelData(0))); };
+      fuente.connect(nodo); nodo.connect(mudo);
+    }
+    function conectar(c){
+      /* lo que oye no tiene que sonar: va a un volumen a cero */
+      mudo = c.createGain(); mudo.gain.value = 0; mudo.connect(c.destination);
+      if (c.audioWorklet && window.AudioWorkletNode){
+        if (!c.lupiOido) c.lupiOido = c.audioWorklet.addModule(URL.createObjectURL(new Blob([CODIGO], { type: 'application/javascript' })));
+        return c.lupiOido.then(function(){
+          try {
+            nodo = new AudioWorkletNode(c, 'lupi-oido', { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [1] });
+            nodo.port.onmessage = function(ev){ recibir(ev.data); };
+            fuente.connect(nodo); nodo.connect(mudo);
+          } catch (e) { nodo = null; viejo(c); }
+        }, function(){ viejo(c); });
+      }
+      viejo(c);
+      return Promise.resolve();
+    }
+    /* el sonido del navegador tiene que estar en marcha; si estaba dormido, se le da medio segundo */
+    function enMarchaYa(c){
+      if (c.state === 'running') return Promise.resolve();
+      try { c.resume(); } catch (e) {}
+      return new Promise(function(ok){ var t0 = Date.now(), r = setInterval(function(){ if (c.state === 'running' || Date.now() - t0 > 600){ clearInterval(r); ok(); } }, 50); });
+    }
+    /* abre el micrófono, si no estaba abierto. Devuelve una promesa */
+    function abrir(){
+      var c;
+      clearTimeout(soltar);
+      Voz.desbloquear();
+      c = Voz.contexto();
+      if (!c || !hay()) return Promise.reject({ name: 'NotSupportedError' });
+      if (flujo && flujo.active && nodo) return enMarchaYa(c);
+      if (abriendo) return abriendo;
+      /* sin quitar el eco: Lupi nunca escucha mientras habla, y así las tabletas no bajan el volumen de su voz */
+      abriendo = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: true, autoGainControl: true, channelCount: 1 } })
+        .then(function(s){ cerrar(); flujo = s; fuente = c.createMediaStreamSource(s); return conectar(c); })
+        .then(function(){ abriendo = null; return enMarchaYa(c); }, function(e){ abriendo = null; cerrar(); throw e; });
+      return abriendo;
+    }
+    function cerrar(){
+      clearTimeout(soltar);
+      try { if (fuente) fuente.disconnect(); } catch (e) {}
+      try { if (nodo){ nodo.disconnect(); if (nodo.port) nodo.port.onmessage = null; nodo.onaudioprocess = null; } } catch (e) {}
+      try { if (mudo) mudo.disconnect(); } catch (e) {}
+      if (flujo) flujo.getTracks().forEach(function(t){ try { t.stop(); } catch (e) {} });
+      flujo = fuente = nodo = mudo = null;
+    }
+    /* el micrófono se suelta al rato de no usarlo; en el iPad y el iPhone, enseguida (si no, la voz de Lupi suena más baja) */
+    function soltarLuego(){ clearTimeout(soltar); soltar = setTimeout(cerrar, plataforma() === 'ios' ? 0 : 30000); }
+    return { hay: hay, abrir: abrir, cerrar: cerrar, soltarLuego: soltarLuego, oir: function(f){ oyente = f || null; }, TROZO: TROZO,
+             frecuencia: function(){ var c = Voz.contexto(); return c ? c.sampleRate : 48000; },
+             enMarcha: function(){ var c = Voz.contexto(); return !!c && c.state === 'running'; } };
+  })();
+  /* lo grabado, a 16.000 muestras por segundo (lo que necesita el oído de Lupi) */
+  function a16k(m, sr){
+    var OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext, n, oc, b, s, p;
+    if (sr === 16000) return Promise.resolve(m);
+    try {
+      n = Math.ceil(m.length * 16000 / sr); oc = new OAC(1, n, 16000); b = oc.createBuffer(1, m.length, sr);
+      b.getChannelData(0).set(m);
+      s = oc.createBufferSource(); s.buffer = b; s.connect(oc.destination); s.start(0);
+      p = oc.startRendering();
+      if (p && p.then) return p.then(function(r){ return r.getChannelData(0); }, function(){ return bajar(m, sr); });
+      return new Promise(function(ok){ oc.oncomplete = function(ev){ ok(ev.renderedBuffer.getChannelData(0)); }; });
+    } catch (e) { return Promise.resolve(bajar(m, sr)); }
+  }
+  /* por si el navegador no sabe hacerlo: la media de cada grupo de muestras */
+  function bajar(m, sr){
+    var f = sr / 16000, n = Math.floor(m.length / f), o = new Float32Array(n), i, a, z, k, s;
+    for (i = 0; i < n; i++){ a = Math.floor(i * f); z = Math.min(m.length, Math.floor((i + 1) * f)); s = 0; for (k = a; k < z; k++) s += m[k]; o[i] = z > a ? s / (z - a) : 0; }
+    return o;
+  }
+  /* si se ha oído muy bajo, se sube el volumen */
+  function subirVolumen(m){
+    var pico = 0, i, g;
+    for (i = 0; i < m.length; i++) if (Math.abs(m[i]) > pico) pico = Math.abs(m[i]);
+    if (pico > 0 && pico < 0.5){ g = Math.min(6, 0.7 / pico); for (i = 0; i < m.length; i++) m[i] *= g; }
+    return m;
+  }
+  /* WAV de 16 bits y un canal, en Base64 para mandarlo */
+  function wav64(m){
+    var n = m.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf), i, s;
+    function t(o, x){ for (var k = 0; k < x.length; k++) v.setUint8(o + k, x.charCodeAt(k)); }
+    t(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); t(8, 'WAVE'); t(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 16000, true); v.setUint32(28, 32000, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); t(36, 'data'); v.setUint32(40, n * 2, true);
+    for (i = 0; i < n; i++){ s = Math.max(-1, Math.min(1, m[i])); v.setInt16(44 + i * 2, s < 0 ? s * 32768 : s * 32767, true); }
+    return new Promise(function(ok, mal){
+      var r = new FileReader();
+      r.onload = function(){ ok(String(r.result).split(',')[1] || ''); }; r.onerror = mal;
+      r.readAsDataURL(new Blob([buf], { type: 'audio/wav' }));
+    });
+  }
+
+  /* ===== Oído: lo que dice el niño, de voz a texto =====
+     Con el código de la charla libre, la voz se graba aquí y el oído de Lupi (en el intermediario) la pasa a texto:
+     entiende el español y el inglés a la vez. Sin código, o si falla, se usa el del navegador, que solo entiende
+     el idioma que se le pone (y lo demás lo escribía mal). */
   var Oido = (function(){
     /* Escucha mientras el niño mantiene pulsado el micrófono (op.mantener) y para al soltarlo: las pausas al pensar
        no lo cortan. Si el navegador deja de escuchar por su cuenta, se vuelve a abrir. Como mucho, 45 s.
        Sin op.mantener, además para a los 8 s callado después de hablar. */
     var rec = null, TOPE = 45000, CALLADO = 8000;
     function clase(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
-    function cancelar(){ if (rec){ rec.cancelado = true; clearInterval(rec.reloj); clearTimeout(rec.forzar); try { rec.r.abort(); } catch (e) {} rec = null; } }
+    function cancelarNavegador(){ if (rec){ rec.cancelado = true; clearInterval(rec.reloj); clearTimeout(rec.forzar); try { rec.r.abort(); } catch (e) {} rec = null; } }
     /* Al soltar: se pide al navegador que termine. Algunas tabletas no avisan nunca de que han terminado
        (el botón se quedaba pulsado y bloqueado): si en 1,5 s no ha terminado, se da por terminado con lo oído. */
-    function terminar(){
+    function terminarNavegador(){
       var yo = rec;
       if (!yo) return;
       yo.parado = true;
@@ -766,7 +876,7 @@
       return l;
     }
     /* op: alOir(lo que va entendiendo), alFinal([lo que puede haber dicho, de más a menos probable]), alFallo(motivo) */
-    function escuchar(op){
+    function escucharNavegador(op){
       var SR = clase(), yo;
       if (!SR) return false;
       cancelar();
@@ -837,11 +947,150 @@
         var ahora = Date.now();
         /* sin mantener pulsado: para cuando lleva op.callado ms callado después de hablar, o si en op.espera ms no ha dicho nada */
         if (ahora - yo.empezo > TOPE || (!op.mantener && yo.ultimo && ahora - yo.ultimo > (op.callado || CALLADO)) ||
-            (op.espera && !yo.ultimo && ahora - yo.empezo > op.espera)) terminar();
+            (op.espera && !yo.ultimo && ahora - yo.empezo > op.espera)) terminarNavegador();
       }, 500);
       return true;
     }
-    return { disponible: function(){ return !!clase(); }, activo: function(){ return !!rec; }, parando: function(){ return !!rec && rec.parado; },
+
+    /* ----- el oído de Lupi: se graba aquí y el intermediario lo pasa a texto ----- */
+    var sesion = null, nubeNoVa = '', fallosNube = 0, ultimaNube = 'ninguna todavía', TOPE_NUBE = 30000;
+    function nube(){ return !nubeNoVa && Grabadora.hay() && !!ficha && !!ficha.codigo && Cerebro.lista() && navigator.onLine !== false; }
+    function msTrozo(){ return Grabadora.TROZO / Grabadora.frecuencia() * 1000; }
+    function cuantaVoz(s){ var n = 0, i; for (i = 0; i < s.voz.length; i++) if (s.voz[i]) n++; return n * msTrozo(); }
+    function soltarNube(s){
+      clearInterval(s.reloj); clearTimeout(s.cola);
+      if (sesion === s){ sesion = null; Grabadora.oir(null); Grabadora.soltarLuego(); }
+      if (s.op.alNivel) s.op.alNivel(0);
+    }
+    function cancelarNube(){ var s = sesion; if (s){ s.cancelado = true; soltarNube(s); } }
+    /* cada trozo: ¿es voz? Se compara con el ruido de fondo, que se va midiendo mientras no se habla */
+    function trozoNube(s, m){
+      var i, suma = 0, rms, voz, n;
+      if (s.cancelado || s.cerrado) return;
+      for (i = 0; i < m.length; i++) suma += m[i] * m[i];
+      rms = Math.sqrt(suma / m.length);
+      voz = rms > Math.max(0.006, s.ruido * 3);
+      if (!voz){
+        s.ruido = rms < s.ruido ? s.ruido * 0.7 + rms * 0.3 : s.ruido * 0.98 + rms * 0.02;
+        s.ruido = Math.min(0.03, Math.max(0.0005, s.ruido));
+      }
+      n = s.trozos.length;
+      s.trozos.push(m); s.voz.push(voz);
+      if (voz){ s.sonido = true; s.seguidos++; s.ultima = n; if (s.desde < 0 && s.seguidos >= 3) s.desde = n - 2; } else s.seguidos = 0;
+      s.nivel = Math.max(Math.min(1, rms / 0.12), s.nivel * 0.8);
+      if (s.op.alNivel) s.op.alNivel(s.nivel);
+      /* sin mantener pulsado, mientras no empieza a hablar solo se guarda medio segundo de antes */
+      if (!s.op.mantener && s.desde < 0 && s.trozos.length > 12){ s.trozos.shift(); s.voz.shift(); s.ultima--; }
+    }
+    function vigilarNube(s){
+      var ahora = Date.now(), callado;
+      if (s.cancelado || s.cerrado || !s.abierto) return;
+      if (ahora - s.empezo > TOPE_NUBE) return cerrarNube(s);
+      if (s.op.mantener) return;   /* mantener pulsado: escucha hasta soltar */
+      /* no ha empezado a hablar en todo este rato: no ha dicho nada (algún ruido suelto no cuenta) */
+      if (s.desde < 0){ if (s.op.espera && ahora - s.empezo > s.op.espera){ s.sonido = false; cerrarNube(s); } return; }
+      callado = (s.trozos.length - 1 - s.ultima) * msTrozo();
+      if (callado > (s.op.callado || 1500)){
+        /* un golpe o una tos no es hablar: se olvida y sigue escuchando */
+        if (cuantaVoz(s) < 300){ s.trozos = s.trozos.slice(-6); s.voz = s.voz.slice(-6).map(function(){ return false; }); s.desde = -1; s.ultima = -1; s.seguidos = 0; s.sonido = false; return; }
+        cerrarNube(s);
+      }
+    }
+    function escucharNube(op){
+      var s;
+      cancelar();
+      s = { op: op, trozos: [], voz: [], seguidos: 0, desde: -1, ultima: -1, ruido: 0.005, sonido: false, nivel: 0,
+            abierto: false, parado: false, cerrado: false, cancelado: false, empezo: Date.now(), reloj: 0, cola: 0 };
+      sesion = s;
+      Grabadora.abrir().then(function(){
+        if (s.cancelado || sesion !== s) return;
+        /* el sonido del navegador sigue dormido (no se ha tocado la pantalla): esta vez escucha el del navegador */
+        if (!Grabadora.enMarcha()){
+          soltarNube(s);
+          if (!escucharNavegador(op)) op.alFallo('servicio');
+          return;
+        }
+        s.abierto = true; s.empezo = Date.now();
+        Grabadora.oir(function(m){ trozoNube(s, m); });
+        if (s.parado){ clearTimeout(s.cola); s.cola = setTimeout(function(){ cerrarNube(s); }, 250); }
+      }, function(e){
+        var n = e && e.name, motivo = n === 'NotAllowedError' || n === 'SecurityError' ? 'not-allowed'
+          : n === 'NotFoundError' || n === 'NotReadableError' || n === 'OverconstrainedError' || n === 'AbortError' ? 'audio-capture' : 'servicio';
+        if (s.cancelado || sesion !== s) return;
+        soltarNube(s);
+        ultimaNube = 'micrófono: ' + (n || 'error');
+        /* si este navegador no sabe grabar así, la próxima vez escucha el del navegador */
+        if (motivo === 'servicio') nubeNoVa = 'no se pudo grabar (' + (n || 'error') + ')';
+        op.alFallo(motivo);
+      });
+      s.reloj = setInterval(function(){ vigilarNube(s); }, 200);
+      return true;
+    }
+    /* al soltar el botón: un cuarto de segundo más, por si suelta antes de terminar la palabra */
+    function terminarNube(){
+      var s = sesion;
+      if (!s || s.parado) return;
+      s.parado = true;
+      clearTimeout(s.cola);
+      /* si el micrófono aún no se ha abierto (por ejemplo, porque el navegador está pidiendo permiso), no ha dicho nada */
+      s.cola = setTimeout(function(){
+        if (s.abierto) cerrarNube(s);
+        else if (!s.cancelado && !s.cerrado){ s.cancelado = true; soltarNube(s); s.op.alFallo('no-speech'); }
+      }, s.abierto ? 250 : 800);
+    }
+    function cerrarNube(s){
+      var op = s.op, ms = msTrozo(), pri, ult, margen, partes, total, m, k;
+      if (s.cerrado || s.cancelado) return;
+      s.cerrado = true; clearInterval(s.reloj); clearTimeout(s.cola);
+      if (sesion === s) Grabadora.oir(null);
+      if (op.alNivel) op.alNivel(0);
+      /* no ha hablado (o casi nada) */
+      if (!s.sonido || cuantaVoz(s) < 120){ soltarNube(s); return op.alFallo('no-speech'); }
+      /* solo lo que va desde un poco antes de la primera voz hasta un poco después de la última */
+      pri = s.voz.indexOf(true); ult = s.voz.lastIndexOf(true); margen = Math.ceil(350 / ms);
+      partes = s.trozos.slice(Math.max(0, pri - margen), Math.min(s.trozos.length, ult + margen + 1));
+      s.trozos = [];
+      total = partes.reduce(function(a, x){ return a + x.length; }, 0); m = new Float32Array(total); k = 0;
+      partes.forEach(function(x){ m.set(x, k); k += x.length; });
+      if (op.alEnviar) op.alEnviar();
+      a16k(m, Grabadora.frecuencia())
+        .then(function(x){ return wav64(subirVolumen(x)); })
+        .then(function(b64){ return Cerebro.oir(b64, op.idioma); })
+        .then(function(r){
+          var j = r.j || {}, t = String(j.texto || '').replace(/\s+/g, ' ').trim(), l;
+          if (s.cancelado || sesion !== s) return;
+          soltarNube(s);
+          if (r.estado === 200){
+            fallosNube = 0;
+            ultimaNube = (t ? 'entendido' : 'sin palabras') + (j.idioma ? ' (' + j.idioma + ')' : '') + ', ' + (j.ms || '?') + ' ms';
+            if (!t) return op.alFallo('no-match');   /* ha hablado, pero no se entiende ninguna palabra */
+            l = [t]; l.hablado = true; l.seguro = typeof j.seguro === 'number' ? j.seguro : null; l.idioma = j.idioma || '';
+            return op.alFinal(l);
+          }
+          ultimaNube = 'error ' + r.estado + (j.mensaje ? ': ' + j.mensaje : '');
+          /* código no válido, tope del día o el servicio no está: se sigue con el del navegador */
+          if (r.estado === 403 || r.estado === 429 || r.estado === 501 || ++fallosNube >= 2) nubeNoVa = ultimaNube;
+          op.alFallo('servicio');
+        }, function(e){
+          if (s.cancelado || sesion !== s) return;
+          soltarNube(s);
+          ultimaNube = 'sin respuesta (' + String(e && (e.name || e.message) || 'error').slice(0, 60) + ')';
+          if (++fallosNube >= 2) nubeNoVa = ultimaNube;
+          op.alFallo(navigator.onLine === false ? 'network' : 'servicio');
+        });
+    }
+
+    /* ----- lo mismo para los dos ----- */
+    function escuchar(op){ return nube() ? escucharNube(op) : escucharNavegador(op); }
+    function cancelar(){ cancelarNube(); cancelarNavegador(); }
+    function terminar(){ if (sesion) terminarNube(); else terminarNavegador(); }
+    function estado(){
+      return nube() ? 'el de Lupi (entiende español e inglés). Último: ' + ultimaNube
+           : (clase() ? 'el del navegador' : 'ninguno') + (nubeNoVa ? '. El de Lupi falló: ' + nubeNoVa : !ficha || !ficha.codigo ? ' (el de Lupi necesita el código de la charla libre)' : '');
+    }
+    return { disponible: function(){ return nube() || !!clase(); }, nube: nube, estado: estado,
+             activo: function(){ return !!rec || !!sesion; },
+             parando: function(){ return (!!rec && rec.parado) || (!!sesion && (sesion.parado || sesion.cerrado)); },
              escuchar: escuchar, terminar: terminar, cancelar: cancelar, lecturas: lecturas };
   })();
 
@@ -1191,7 +1440,19 @@
       var espera = new Promise(function(ok){ setTimeout(function(){ ok(piezas.map(function(){ return ''; })); }, 6000); });
       return Promise.race([pedido, espera]).catch(function(){ return piezas.map(function(){ return ''; }); });
     }
-    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar, voz: voz };
+    /* El oído de Lupi: manda lo grabado (WAV en Base64) y devuelve { estado, j: { texto, idioma, seguro } }.
+       espera: el idioma en que Lupi espera la respuesta, solo por si el oído duda. Como mucho, 10 s */
+    function oir(b64, espera){
+      var corta = window.AbortController ? new AbortController() : null, reloj = setTimeout(function(){ if (corta) corta.abort(); }, 10000);
+      return fetch(DIRECCION + '/oir', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: corta ? corta.signal : undefined,
+        body: JSON.stringify({ codigo: ficha.codigo || '', audio: b64, espera: espera === 'es' || espera === 'en' ? espera : '' })
+      }).then(function(r){
+        clearTimeout(reloj);
+        return r.json().then(function(j){ return { estado: r.status, j: j || {} }; }, function(){ return { estado: r.status, j: {} }; });
+      }, function(e){ clearTimeout(reloj); throw e; });
+    }
+    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar, voz: voz, oir: oir };
   })();
   var LIBRE = { id: 'libre', libre: true, en: 'Ask me anything', es: 'Pregúntame lo que quieras', pasos: [] };
 
@@ -1447,7 +1708,8 @@
       if (libre){ globo('tu', textos[0]); return pensar(textos[0], textos.hablado ? { otras: textos.slice(1, 4), seguro: textos.seguro } : null); }
       if (espera && espera.tipo === 'frase'){
         v = espera.v; fr = espera.frase; x = limpio(enIngles(v));
-        bien = textos.some(function(t){ t = limpio(t); return t.split(' ').length >= 3 && dentro(t, x) >= 0; });
+        /* el micrófono a veces escribe los números con cifras («I am 8 years old») */
+        bien = textos.some(function(t){ t = limpio(t); return t.split(' ').length >= 3 && (dentro(t, x) >= 0 || (typeof v === 'number' && dentro(t, String(v)) >= 0)); });
         globo('tu', textos[0]); espera = null;
         if (!bien) ayudado = true;
         return acierto(v, false, bien ? ['Perfect!'] : ['You can say:', fr]);
@@ -1501,6 +1763,9 @@
       estado.textContent = !si ? AVISO_MICRO() : libre ? 'Te escucho… Suelta el botón cuando termines.' : 'Te escucho… Habla en inglés. Suelta el botón cuando termines.';
       Lupi.gesto(si ? 'escuchar' : '', 0);
     }
+    /* el oído de Lupi: el botón crece con la voz (así se ve que oye) y, al terminar, Lupi piensa lo que ha oído */
+    function nivel(n){ if (micro) micro.style.setProperty('--nivel', n > 0.03 ? n.toFixed(2) : '0'); }
+    function pensandoOido(){ oyendo(false); estado.textContent = 'Un momento…'; Lupi.gesto('pensar'); }
     /* cómo se usa el micrófono, siempre a la vista mientras no haya otro aviso */
     function AVISO_MICRO(){
       if (!Oido.disponible()) return '';
@@ -1519,10 +1784,11 @@
       if (campo && campo.value && document.activeElement === campo) return;   /* está escribiendo */
       var abierto = Oido.escuchar({
         idioma: libre ? idiomaMicro : 'en', callado: 1800, espera: 12000,
-        alOir: function(t){ campo.value = t; },
+        alOir: function(t){ campo.value = t; }, alNivel: nivel, alEnviar: pensandoOido,
         alFinal: function(frases){ solaActiva = false; oyendo(false); campo.value = ''; contestar(frases); },
         alFallo: function(motivo){
           solaActiva = false; oyendo(false); campo.value = '';
+          if (motivo === 'servicio' || motivo === 'network'){ estado.textContent = 'No he podido escucharte. Mantén pulsado 🎤 y vuelve a decirlo.'; return; }
           if (motivo === 'not-allowed' || motivo === 'service-not-allowed'){
             /* con el micrófono permitido, es que este navegador no deja escuchar sin pulsar: se sigue manteniendo pulsado.
                Si no, el micrófono está bloqueado: se explica dónde activarlo */
@@ -1557,13 +1823,14 @@
       pulsadoEn = Date.now(); soltadoPronto = false; pediaPermiso = permisoMicro === 'prompt';
       var abierto = Oido.escuchar({
         idioma: libre ? idiomaMicro : 'en', mantener: true,
-        alOir: function(t){ campo.value = t; },
+        alOir: function(t){ campo.value = t; }, alNivel: nivel, alEnviar: pensandoOido,
         alFinal: function(frases){ oyendo(false); campo.value = ''; contestar(frases); },
         alFallo: function(motivo){
           oyendo(false); campo.value = '';
           if (motivo === 'not-allowed' || motivo === 'service-not-allowed') estado.textContent = avisoBloqueado(motivo);
-          else if (motivo === 'audio-capture') estado.textContent = 'No encuentro ningún micrófono. Escribe o toca la respuesta.';
+          else if (motivo === 'audio-capture') estado.textContent = 'No encuentro ningún micrófono, o lo está usando otra aplicación. Escribe o toca la respuesta.';
           else if (motivo === 'network') estado.textContent = 'El micrófono necesita internet. Escribe o toca la respuesta.';
+          else if (motivo === 'servicio') estado.textContent = 'No he podido escucharte. Mantén pulsado 🎤 y vuelve a decirlo.';
           /* la primera vez el navegador pide permiso: al pulsar «Permitir» se suelta el botón */
           else if (pediaPermiso) estado.textContent = 'Si has dado permiso al micrófono, ya puedes hablar: mantén pulsado 🎤 mientras hablas.';
           /* un toque corto sin decir nada: no es que no le oiga, es que hay que mantenerlo pulsado */
@@ -1644,9 +1911,10 @@
         ficha.bilingue = !bilingue(); guardarFicha();
         ev.currentTarget.textContent = bilingue() ? '🔊 Inglés y español' : '🔊 Solo inglés';
       });
-      /* en la charla libre el niño puede hablar en español o en inglés: el micrófono necesita saber en cuál */
+      /* en la charla libre el niño puede hablar en español o en inglés: el micrófono del navegador necesita saber en cuál
+         (el oído de Lupi lo sabe solo) */
       botonIdioma = null;
-      if (libre && Oido.disponible()) botonIdioma = ayuda('', function(){ idiomaDelMicro(idiomaMicro === 'es' ? 'en' : 'es'); });
+      if (libre && Oido.disponible() && !Oido.nube()) botonIdioma = ayuda('', function(){ idiomaDelMicro(idiomaMicro === 'es' ? 'en' : 'es'); });
       idiomaDelMicro(idiomaMicro);
       /* «Hablar sin pulsar»: al terminar de hablar Lupi, el micrófono escucha solo */
       if (Oido.disponible()){
@@ -1707,7 +1975,7 @@
       try { window.scrollTo(0, 0); } catch (x) {}
       if (libre) empezarLibre(); else siguiente();
     }
-    function cerrar(){ vivo++; Oido.cancelar(); Lupi.gesto(''); escena = null; paso = null; fase = ''; }
+    function cerrar(){ vivo++; Oido.cancelar(); Grabadora.cerrar(); Lupi.gesto(''); escena = null; paso = null; fase = ''; }
 
     /* ----- charla libre: el niño pregunta lo que quiera y contesta el cerebro ----- */
     function empezarLibre(){
@@ -1753,8 +2021,14 @@
         decir([{ t: 'Sorry!', l: 'en' }, { t: estado.textContent, l: 'es' }], 'pensar');
       });
     }
-    return { abrir: abrir, cerrar: cerrar, activa: function(){ return !!escena; } };
+    /* al cambiar de aplicación o apagar la pantalla: deja de escuchar y suelta el micrófono */
+    function dormir(){
+      if (Oido.activo()){ Oido.cancelar(); solaActiva = false; if (escena) oyendo(false); }
+      Grabadora.cerrar();
+    }
+    return { abrir: abrir, cerrar: cerrar, dormir: dormir, activa: function(){ return !!escena; } };
   })();
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) Charla.dormir(); });
 
   /* ===== Menú y lo que hay dentro de cada puerta ===== */
   var puertaAbierta = null;
@@ -1951,6 +2225,7 @@
                   'Navegador: ' + ua, 'Dentro de otra aplicación: ' + (/; wv\)/.test(ua) ? 'sí' : 'no'),
                   'Página segura: ' + (window.isSecureContext ? 'sí' : 'no'), 'Voz a texto: ' + (SR ? 'sí' : 'no'),
                   'Micrófono del navegador: ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'sí' : 'no'),
+                  'Oído que se usa: ' + Oido.estado(),
                   'Último intento: ' + ultimoMicro];
     $('microDatosTexto').textContent = lineas.join('\n') + '\nPermiso: …';
     try {
@@ -1991,12 +2266,14 @@
   $('btnMicro').addEventListener('click', function(){
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!window.isSecureContext) return verMicro('Esta página se ha abierto sin conexión segura y así el navegador no deja usar el micrófono ✖', 'insegura');
-    if (!SR) return verMicro('Este navegador no puede pasar la voz a texto ✖', 'sin');
+    if (!SR && !Oido.nube()) return verMicro('Este navegador no puede pasar la voz a texto ✖', 'sin');
     Oido.cancelar();
     verMicro('Comprobando… Si el navegador pregunta, pulsa «Permitir».', '');
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return probarVoz(SR);
     navigator.mediaDevices.getUserMedia({ audio: true }).then(function(s){
       s.getTracks().forEach(function(t){ t.stop(); });
+      /* con el oído de Lupi basta con el micrófono: la voz la pasa a texto el intermediario */
+      if (Oido.nube()){ ultimoMicro = 'micrófono permitido'; return verMicro('Micrófono: activado ✔ Ya puedes hablar con Lupi, en español o en inglés.', ''); }
       probarVoz(SR, true);
     }, function(err){
       var n = err && err.name;
