@@ -152,6 +152,7 @@
   .il-fin .il-fila{justify-content:center}
   .il-nota{margin:10px 0 0; font-size:14.5px; line-height:1.35; color:var(--il-soft)}
   #microAyuda{white-space:pre-line; color:var(--il-ink, #2B2250); font-weight:600}   /* pasos para desbloquear el micrófono, uno por línea */
+  .il-datos{white-space:pre-wrap; word-break:break-word; font-size:12.5px; line-height:1.35; background:#F4F1FB; border-radius:12px; padding:10px; margin:8px 0}
 
   /* ----- ventanas: empezar y ficha ----- */
   /* la ventana se centra con margin:auto: si no cabe, se desliza la pantalla entera y no se corta por arriba */
@@ -311,6 +312,11 @@
       <p class="il-nota" id="microEstado">Pulsa el botón para comprobar el micrófono.</p>
       <div class="il-fila"><button type="button" class="il-boton sec" id="btnMicro">🎤 Activar el micrófono</button></div>
       <p class="il-nota" id="microAyuda" hidden></p>
+      <button type="button" class="il-enlace" id="btnMicroDatos">Ver los datos del micrófono (para revisarlo)</button>
+      <div id="microDatos" hidden>
+        <pre class="il-datos" id="microDatosTexto"></pre>
+        <button type="button" class="il-boton sec" id="btnCopiarDatos">Copiar los datos</button>
+      </div>
       <hr class="il-raya">
       <p class="il-campo">Probar la voz de Lupi</p>
       <div class="il-fila">
@@ -1909,8 +1915,9 @@
       if (p === 'android-samsung') return 'Para desbloquearlo en Samsung Internet:\n1. Menú ≡ → «Ajustes» → «Sitios y descargas» → «Permisos de sitios» → «Micrófono» → quita el bloqueo de esta página.\n' +
         '2. Ajustes de la tableta → «Aplicaciones» → «Samsung Internet» → «Permisos» → «Micrófono» → «Permitir».\n3. Recarga la página y vuelve a pulsar este botón. Si sigue sin ir, ábrela con Google Chrome.';
       if (p === 'android') return 'Para desbloquearlo en la tableta (Chrome):\n1. En Chrome, pulsa ⋮ (arriba a la derecha) → «Configuración» → «Configuración de sitios» → «Micrófono»: tiene que estar activado. Si esta página sale en «Bloqueados», tócala → «Permitir».\n' +
-        '2. Ajustes de la tableta → «Aplicaciones» → «Chrome» → «Permisos» → «Micrófono» → «Permitir solo mientras se usa la aplicación».\n' +
-        '3. Si es una tableta con control parental (Family Link), quien la controla tiene que permitir el micrófono a Chrome.\n4. Recarga la página y vuelve a pulsar este botón: cuando Chrome pregunte, pulsa «Permitir».';
+        '2. Si Chrome lo bloqueó solo (pasa cuando el aviso de permiso sale varias veces seguidas): toca el icono a la izquierda de la dirección de la página → «Permisos» → «Restablecer permisos». No borres los datos de la página: se perderían las estrellas.\n' +
+        '3. Ajustes de la tableta → «Aplicaciones» → «Chrome» → «Permisos» → «Micrófono» → «Permitir solo mientras se usa la aplicación». En el menú rápido de la tableta (deslizando desde arriba), el «Acceso al micrófono» tiene que estar activado.\n' +
+        '4. Si es una tableta con control parental (Family Link), quien la controla tiene que permitir el micrófono a Chrome.\n5. Recarga la página y vuelve a pulsar este botón: cuando Chrome pregunte, pulsa «Permitir».';
       return 'Para desbloquearlo: pulsa el icono que hay a la izquierda de la dirección de la página → «Micrófono» → «Permitir». Después recarga la página y vuelve a pulsar este botón.';
     }
     if (motivo === 'service-not-allowed' || motivo === 'sin'){
@@ -1925,7 +1932,31 @@
     if (motivo === 'espera') return 'Si el navegador te ha preguntado, pulsa «Permitir» y vuelve a pulsar este botón.';
     return '';
   }
+  /* Datos técnicos del micrófono, para revisarlo a distancia: qué navegador es, qué permiso tiene y qué falló.
+     No llevan nada del niño. */
+  var ultimoMicro = 'ninguno todavía';
+  function datosMicro(){
+    var ua = navigator.userAgent || '', SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    var lineas = ['Navegador: ' + ua, 'Dentro de otra aplicación: ' + (/; wv\)/.test(ua) ? 'sí' : 'no'),
+                  'Página segura: ' + (window.isSecureContext ? 'sí' : 'no'), 'Voz a texto: ' + (SR ? 'sí' : 'no'),
+                  'Micrófono del navegador: ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'sí' : 'no'),
+                  'Último intento: ' + ultimoMicro];
+    $('microDatosTexto').textContent = lineas.join('\n') + '\nPermiso: …';
+    try {
+      navigator.permissions.query({ name: 'microphone' }).then(function(p){
+        $('microDatosTexto').textContent = lineas.join('\n') + '\nPermiso: ' + p.state;
+      }, function(e){ $('microDatosTexto').textContent = lineas.join('\n') + '\nPermiso: no se puede saber (' + (e && e.name) + ')'; });
+    } catch (e) { $('microDatosTexto').textContent = lineas.join('\n') + '\nPermiso: no se puede saber'; }
+  }
+  $('btnMicroDatos').addEventListener('click', function(){ $('microDatos').hidden = !$('microDatos').hidden; if (!$('microDatos').hidden) datosMicro(); });
+  $('btnCopiarDatos').addEventListener('click', function(){
+    var t = $('microDatosTexto').textContent;
+    function hecho(){ $('btnCopiarDatos').textContent = 'Copiado ✔'; setTimeout(function(){ $('btnCopiarDatos').textContent = 'Copiar los datos'; }, 2000); }
+    try { navigator.clipboard.writeText(t).then(hecho, function(){ seleccionar(); }); } catch (e) { seleccionar(); }
+    function seleccionar(){ var r = document.createRange(); r.selectNodeContents($('microDatosTexto')); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); }
+  });
   function verMicro(texto, motivo){
+    if (motivo) ultimoMicro = texto + ' (' + motivo + ')';
     $('microEstado').textContent = texto;
     $('microAyuda').textContent = motivo ? ayudaMicro(motivo) : '';
     $('microAyuda').hidden = !$('microAyuda').textContent;
@@ -1957,6 +1988,7 @@
       var n = err && err.name;
       verMicro(n === 'NotFoundError' ? 'No encuentro ningún micrófono ✖' : n === 'NotReadableError' ? 'El micrófono está ocupado ✖' : 'Micrófono: bloqueado ✖',
                n === 'NotFoundError' ? 'audio-capture' : n === 'NotReadableError' ? 'ocupado' : 'not-allowed');
+      ultimoMicro = 'micrófono: ' + n + ' – ' + String(err && err.message || '').slice(0, 120);
     });
   });
   /* conMicro: el navegador ya ha dado el micrófono. Si aun así no deja empezar a escuchar desde aquí, no es un bloqueo:
