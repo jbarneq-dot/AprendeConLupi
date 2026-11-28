@@ -1293,7 +1293,7 @@
       var frases;
       paso = escena.pasos[n]; txtQ = paso.q; fase = 'pregunta'; fallos = 0; ayudado = false; espera = null;
       pintarPuntos(); pista.hidden = true; ops.hidden = true; resaltarPasar(false);
-      estado.textContent = Oido.disponible() ? '' : 'En este navegador Lupi no puede oírte. Escribe o toca la respuesta.';
+      estado.textContent = Oido.disponible() ? AVISO_MICRO() : 'En este navegador Lupi no puede oírte. Escribe o toca la respuesta.';
       globoQ = globo('lupi', txtQ, paso.es);
       frases = [{ t: txtQ, l: 'en' }];
       if (bilingue()) frases.push({ t: paso.es, l: 'es' });
@@ -1437,16 +1437,24 @@
     function oyendo(si){
       micro.classList.toggle('oyendo', si);
       micro.setAttribute('aria-pressed', si ? 'true' : 'false');
-      estado.textContent = !si ? '' : libre ? 'Te escucho… Suelta el botón cuando termines.' : 'Te escucho… Habla en inglés. Suelta el botón cuando termines.';
+      estado.textContent = !si ? AVISO_MICRO() : libre ? 'Te escucho… Suelta el botón cuando termines.' : 'Te escucho… Habla en inglés. Suelta el botón cuando termines.';
       Lupi.gesto(si ? 'escuchar' : '', 0);
     }
+    /* cómo se usa el micrófono, siempre a la vista mientras no haya otro aviso */
+    function AVISO_MICRO(){ return Oido.disponible() ? 'Mantén pulsado 🎤 mientras hablas, y suéltalo al terminar.' : ''; }
     /* El micrófono escucha mientras se mantiene pulsado y para al soltarlo (con el dedo, el ratón o la tecla) */
-    var pulsadoEn = 0, soltadoPronto = false;
+    var pulsadoEn = 0, soltadoPronto = false, permisoMicro = '', pediaPermiso = false;
+    /* si el navegador todavía va a pedir permiso para el micrófono, se avisa: al pulsar «Permitir» se suelta el botón */
+    try {
+      navigator.permissions.query({ name: 'microphone' }).then(function(p){
+        permisoMicro = p.state; p.onchange = function(){ permisoMicro = p.state; };
+      }).catch(function(){});
+    } catch (e) {}
     function apretarMicro(){
       if (fase === 'reaccion'){ Voz.parar(); return; }
       if (fase !== 'pregunta' || Oido.activo()) return;
       callar(); Voz.desbloquear();
-      pulsadoEn = Date.now(); soltadoPronto = false;
+      pulsadoEn = Date.now(); soltadoPronto = false; pediaPermiso = permisoMicro === 'prompt';
       var abierto = Oido.escuchar({
         idioma: libre ? idiomaMicro : 'en', mantener: true,
         alOir: function(t){ campo.value = t; },
@@ -1456,6 +1464,8 @@
           if (motivo === 'not-allowed' || motivo === 'service-not-allowed') estado.textContent = 'El micrófono no tiene permiso. Pide a una persona mayor que lo permita, o escribe la respuesta.';
           else if (motivo === 'audio-capture') estado.textContent = 'No encuentro ningún micrófono. Escribe o toca la respuesta.';
           else if (motivo === 'network') estado.textContent = 'El micrófono necesita internet. Escribe o toca la respuesta.';
+          /* la primera vez el navegador pide permiso: al pulsar «Permitir» se suelta el botón */
+          else if (pediaPermiso) estado.textContent = 'Si has dado permiso al micrófono, ya puedes hablar: mantén pulsado 🎤 mientras hablas.';
           /* un toque corto sin decir nada: no es que no le oiga, es que hay que mantenerlo pulsado */
           else if (soltadoPronto) estado.textContent = 'Mantén pulsado el micrófono mientras hablas, y suéltalo al terminar.';
           /* ha hablado, pero no se entiende ninguna palabra: Lupi ayuda con la pronunciación («no te oigo» es solo si no oye nada) */
@@ -1466,13 +1476,20 @@
           }
         }
       });
-      if (abierto) oyendo(true); else estado.textContent = 'No he podido abrir el micrófono. Escribe o toca la respuesta.';
+      if (abierto){
+        oyendo(true);
+        if (pediaPermiso) estado.textContent = 'El navegador te pide permiso para usar el micrófono: pulsa «Permitir». Después, mantén pulsado 🎤 mientras hablas.';
+      } else estado.textContent = 'No he podido abrir el micrófono. Escribe o toca la respuesta.';
     }
     function soltarMicro(){
       if (!pulsadoEn) return;
       soltadoPronto = Date.now() - pulsadoEn < 600; pulsadoEn = 0;
       if (Oido.activo()) Oido.terminar();
     }
+    /* por si el dedo o el ratón se suelta fuera del botón (o el navegador no lo sigue): también para de escuchar */
+    document.addEventListener('pointerup', soltarMicro);
+    document.addEventListener('pointercancel', soltarMicro);
+    if (!window.PointerEvent){ document.addEventListener('touchend', soltarMicro); document.addEventListener('mouseup', soltarMicro); }
 
     /* ----- final: estrellas y vuelta a la lista ----- */
     function fin(){
@@ -1544,14 +1561,20 @@
           decir(g.piezasEs || (g.getAttribute('data-voz') ? partirEs(g.getAttribute('data-voz')) : [{ t: g.getAttribute('data-es'), l: 'es' }]));
         }
       });
-      /* pulsar y mantener para hablar: escucha hasta soltar */
+      /* pulsar y mantener para hablar: escucha hasta soltar. No se para al perder el seguimiento del dedo
+         (pasa, por ejemplo, cuando el navegador pide permiso para el micrófono): solo al soltar */
       micro.addEventListener('pointerdown', function(ev){
         if (ev.button > 0) return;
         ev.preventDefault();
         try { micro.setPointerCapture(ev.pointerId); } catch (x) {}
         apretarMicro();
       });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(t){ micro.addEventListener(t, soltarMicro); });
+      ['pointerup', 'pointercancel'].forEach(function(t){ micro.addEventListener(t, soltarMicro); });
+      /* navegadores antiguos sin «pointer»: con el dedo o con el ratón */
+      if (!window.PointerEvent){
+        micro.addEventListener('touchstart', function(ev){ ev.preventDefault(); apretarMicro(); });
+        micro.addEventListener('mousedown', function(ev){ if (ev.button > 0) return; ev.preventDefault(); apretarMicro(); });
+      }
       micro.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
       micro.addEventListener('click', function(ev){ ev.preventDefault(); });
       micro.addEventListener('keydown', function(ev){ if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat){ ev.preventDefault(); apretarMicro(); } });
@@ -1575,7 +1598,7 @@
       var en = 'Hello' + (ficha.apodo ? ', ' + ficha.apodo : '') + '! Ask me anything.', es = '¡Hola! Pregúntame lo que quieras, en español o en inglés.';
       pintarPuntos(); fase = 'pregunta'; txtQ = en;
       glosa.textContent = 'Lupi es un programa de inteligencia artificial, no una persona. A veces se equivoca.';
-      estado.textContent = Oido.disponible() ? '' : 'En este navegador Lupi no puede oírte. Escribe lo que quieras decirle.';
+      estado.textContent = Oido.disponible() ? AVISO_MICRO() : 'En este navegador Lupi no puede oírte. Escribe lo que quieras decirle.';
       globoQ = globo('lupi', en, es);
       decir(bilingue() ? [{ t: en, l: 'en' }, { t: es, l: 'es' }] : [{ t: en, l: 'en' }], 'saludo');
     }
@@ -1597,7 +1620,7 @@
         enDirecto = en; g.piezasEs = es.length ? es : null;
         function hablarYa(){
           if (mio !== vivo) return;
-          Lupi.gesto(''); estado.textContent = ''; fase = 'pregunta';
+          Lupi.gesto(''); estado.textContent = AVISO_MICRO(); fase = 'pregunta';
           decir(frases, r.gesto || '');
         }
         /* con la voz de pago (Inworld), antes se pide el audio de lo que no está grabado; mientras, Lupi sigue pensando */
