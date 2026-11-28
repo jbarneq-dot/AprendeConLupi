@@ -167,6 +167,15 @@
   .lh-paths-m{display:none;}
   .lh-s6{left:89%; top:66%; width:14%;}
   .lh-s6 .lh-disc{max-width:92px;}
+  /* En tabletas en vertical no cabe el círculo entre «Juega en Inglés» y el nombre de Lupi (tapaba el rótulo):
+     ahí «Inglés con Lupi» va como una píldora */
+  @media (min-width:641px) and (max-width:940px){
+    .lh-s6{top:65%; width:auto; flex-direction:row; gap:6px; background:#FFFFFF; border-radius:999px; padding:4px 12px 4px 4px; box-shadow:0 4px 0 rgba(0,0,0,.15);}
+    .lh-s6 .lh-disc{width:34px; max-width:34px; border-width:3px; box-shadow:none;}
+    .lh-s6 .lh-disc .lh-emoji{font-size:18px;}
+    .lh-s6 .lh-name{box-shadow:none; padding:0; white-space:nowrap;}
+    .lh-s6 .lh-won{display:none;}
+  }
   .lh-dice.rolling{animation:lh-roll .9s ease-in-out;}
   @keyframes lh-roll{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.15)}100%{transform:rotate(360deg) scale(1)}}
   @media (max-width:640px){
