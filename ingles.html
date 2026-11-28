@@ -721,8 +721,17 @@
        Sin op.mantener, además para a los 8 s callado después de hablar. */
     var rec = null, TOPE = 45000, CALLADO = 8000;
     function clase(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
-    function cancelar(){ if (rec){ rec.cancelado = true; clearInterval(rec.reloj); try { rec.r.abort(); } catch (e) {} rec = null; } }
-    function terminar(){ if (rec){ rec.parado = true; try { rec.r.stop(); } catch (e) {} } }
+    function cancelar(){ if (rec){ rec.cancelado = true; clearInterval(rec.reloj); clearTimeout(rec.forzar); try { rec.r.abort(); } catch (e) {} rec = null; } }
+    /* Al soltar: se pide al navegador que termine. Algunas tabletas no avisan nunca de que han terminado
+       (el botón se quedaba pulsado y bloqueado): si en 1,5 s no ha terminado, se da por terminado con lo oído. */
+    function terminar(){
+      var yo = rec;
+      if (!yo) return;
+      yo.parado = true;
+      try { yo.r.stop(); } catch (e) {}
+      clearTimeout(yo.forzar);
+      yo.forzar = setTimeout(function(){ if (rec === yo && !yo.acabado){ try { yo.r.abort(); } catch (e) {} yo.cerrar(); } }, 1500);
+    }
     /* lo dicho, en trozos terminados; cada trozo con sus posibles lecturas */
     function texto(trozos){ return trozos.map(function(t){ return t[0]; }).join(' '); }
     function lecturas(trozos){
@@ -741,9 +750,19 @@
       var SR = clase(), yo;
       if (!SR) return false;
       cancelar();
-      yo = { r: null, hecho: [], motivo: '', empezo: Date.now(), ultimo: 0, parado: false, cancelado: false, reloj: 0, sonido: false };
+      yo = { r: null, hecho: [], aqui: [], pendiente: '', motivo: '', empezo: Date.now(), ultimo: 0, parado: false, cancelado: false,
+             acabado: false, reloj: 0, forzar: 0, sonido: false, vueltas: 0 };
+      /* lo que llevaba la escucha de ahora pasa a lo oído; si el navegador no ha dado por terminado lo último,
+         vale lo que llevaba entendido (si no, a veces decía «no te oigo» aunque había oído la palabra) */
+      function recoger(){
+        var p = yo.pendiente ? [yo.pendiente] : null;
+        if (p) p.seguro = null;
+        yo.hecho = yo.hecho.concat(yo.aqui, p ? [p] : []); yo.aqui = []; yo.pendiente = '';
+      }
       function acabar(){
-        clearInterval(yo.reloj);
+        if (yo.acabado) return;
+        yo.acabado = true;
+        clearInterval(yo.reloj); clearTimeout(yo.forzar);
         if (rec === yo) rec = null;
         var l = lecturas(yo.hecho);
         l.hablado = true;
@@ -751,11 +770,13 @@
            «no-speech»: no ha oído nada */
         if (l.length) op.alFinal(l); else op.alFallo(yo.motivo || (yo.sonido ? 'no-match' : 'no-speech'));
       }
+      yo.cerrar = function(){ recoger(); acabar(); };
       function abrir(){
-        var r = new SR(), aqui = [], pendiente = '';
+        var r = new SR(), inicio = Date.now();
         r.lang = op.idioma === 'es' ? 'es-ES' : 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 4;
         r.onresult = function(ev){
           var fin = [], prov = '', i, k, res, alts;
+          if (yo.acabado || yo.r !== r) return;
           for (i = 0; i < ev.results.length; i++){
             res = ev.results[i]; alts = [];
             for (k = 0; k < res.length; k++) if (res[k] && res[k].transcript && res[k].transcript.trim()) alts.push(res[k].transcript.trim());
@@ -763,22 +784,27 @@
             alts.seguro = res[0] && typeof res[0].confidence === 'number' ? res[0].confidence : null;
             if (res.isFinal) fin.push(alts); else prov += ' ' + alts[0];
           }
-          aqui = fin; pendiente = prov.trim(); yo.ultimo = Date.now();
-          if (op.alOir) op.alOir((texto(yo.hecho.concat(aqui)) + prov).trim());
+          yo.aqui = fin; yo.pendiente = prov.trim(); yo.ultimo = Date.now();
+          if (op.alOir) op.alOir((texto(yo.hecho.concat(yo.aqui)) + prov).trim());
         };
         /* «no-speech» solo quiere decir que aún no ha oído nada: se sigue escuchando */
         r.onerror = function(ev){ if (ev.error !== 'no-speech' && ev.error !== 'aborted') yo.motivo = ev.error || 'error'; };
         /* ha oído voz (aunque luego no entienda ninguna palabra) */
         r.onspeechstart = r.onsoundstart = r.onnomatch = function(){ yo.sonido = true; };
         r.onend = function(){
-          /* si al soltar el botón el navegador no ha dado por terminado lo último que oyó, vale lo que llevaba entendido
-             (si no, a veces decía «no te oigo» aunque había oído la palabra) */
-          var p = pendiente ? [pendiente] : null;
-          if (p) p.seguro = null;
-          yo.hecho = yo.hecho.concat(aqui, p ? [p] : []); aqui = []; pendiente = '';
-          if (yo.cancelado) return;
-          if (!yo.parado && !yo.motivo && Date.now() - yo.empezo < TOPE){
-            try { abrir(); return; } catch (e) {}
+          if (yo.acabado || yo.cancelado || yo.r !== r) return;
+          recoger();
+          /* Si el navegador deja de escuchar mientras sigue pulsado, se vuelve a abrir, con calma y pocas veces.
+             Si se cierra enseguida una y otra vez (pasa en algunas tabletas), no se insiste: antes eso
+             la dejaba abriendo y cerrando sin parar, y el botón se quedaba pulsado y la página bloqueada. */
+          if (!yo.parado && !yo.motivo && Date.now() - yo.empezo < TOPE && Date.now() - inicio > 800 && yo.vueltas < 10){
+            yo.vueltas++;
+            setTimeout(function(){
+              if (yo.acabado || yo.cancelado || rec !== yo) return;
+              if (yo.parado) return acabar();
+              try { abrir(); } catch (e) { acabar(); }
+            }, 200);
+            return;
           }
           acabar();
         };
@@ -793,7 +819,8 @@
       }, 500);
       return true;
     }
-    return { disponible: function(){ return !!clase(); }, activo: function(){ return !!rec; }, escuchar: escuchar, terminar: terminar, cancelar: cancelar, lecturas: lecturas };
+    return { disponible: function(){ return !!clase(); }, activo: function(){ return !!rec; }, parando: function(){ return !!rec && rec.parado; },
+             escuchar: escuchar, terminar: terminar, cancelar: cancelar, lecturas: lecturas };
   })();
 
   /* ===== Conversaciones guiadas: lo que Lupi pregunta y lo que sabe entender ===== */
@@ -1452,7 +1479,9 @@
     } catch (e) {}
     function apretarMicro(){
       if (fase === 'reaccion'){ Voz.parar(); return; }
-      if (fase !== 'pregunta' || Oido.activo()) return;
+      if (fase !== 'pregunta' || pulsadoEn) return;
+      /* la escucha anterior está terminando (como mucho 1,5 s): se espera. Si se quedó colgada, se quita y se empieza de nuevo */
+      if (Oido.activo()){ if (Oido.parando()) return; Oido.cancelar(); oyendo(false); }
       callar(); Voz.desbloquear();
       pulsadoEn = Date.now(); soltadoPronto = false; pediaPermiso = permisoMicro === 'prompt';
       var abierto = Oido.escuchar({
