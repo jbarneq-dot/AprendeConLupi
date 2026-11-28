@@ -815,7 +815,9 @@
       try { abrir(); } catch (e) { rec = null; return false; }
       yo.reloj = setInterval(function(){
         var ahora = Date.now();
-        if (ahora - yo.empezo > TOPE || (!op.mantener && yo.ultimo && ahora - yo.ultimo > CALLADO)) terminar();
+        /* sin mantener pulsado: para cuando lleva op.callado ms callado después de hablar, o si en op.espera ms no ha dicho nada */
+        if (ahora - yo.empezo > TOPE || (!op.mantener && yo.ultimo && ahora - yo.ultimo > (op.callado || CALLADO)) ||
+            (op.espera && !yo.ultimo && ahora - yo.empezo > op.espera)) terminar();
       }, 500);
       return true;
     }
@@ -1180,13 +1182,24 @@
     var libre = false, memoria = [], idiomaMicro = 'es', botonIdioma = null;   /* charla libre: lo que se lleva hablado y en qué idioma habla el niño al micrófono */
     var enDirecto = null;   /* charla libre: la frase en inglés de Lupi con su audio de Inworld, para «Repite» y «Más despacio» */
     var botonPasar = null;  /* «Pasamos»: se ilumina cuando Lupi ofrece pasar a la siguiente */
+    /* «Hablar sin pulsar»: cuando Lupi termina de hablar, el micrófono escucha solo; el niño contesta sin tocar nada.
+       Se guarda en la ficha; si el navegador no lo deja (algunas tabletas), se vuelve a mantener pulsado */
+    var solaActiva = false, solaNoVa = false;
+    function manosLibres(){ return !solaNoVa && !!ficha && ficha.manosLibres !== false && Oido.disponible(); }
     function fraseActual(){ return libre && enDirecto && enDirecto.t === actual() ? enDirecto : { t: actual(), l: 'en' }; }
 
     function bilingue(){ return ficha.bilingue !== false; }   /* Lupi lo dice también en español, salvo que el niño lo quite */
     function faciles(){ return ficha.edad <= 8; }             /* a los pequeños se les enseñan siempre respuestas para tocar */
     function mayor(){ return ficha.edad >= 9; }               /* a los mayores les pide la frase entera */
     function enIngles(v){ return typeof v === 'number' ? (NUM[v] || String(v)) : v === true ? 'yes' : v === false ? 'no' : String(v); }
-    function decir(frases, gesto, factor){ return hablar(frases, gesto, (lento ? 0.78 : 1) * (factor || 1)); }
+    function decir(frases, gesto, factor){
+      /* Lupi no se escucha a sí misma: mientras habla, el micrófono no oye */
+      if (solaActiva){ Oido.cancelar(); solaActiva = false; oyendo(false); }
+      var p = hablar(frases, gesto, (lento ? 0.78 : 1) * (factor || 1));
+      /* con «Hablar sin pulsar», al terminar de hablar Lupi se pone a escuchar */
+      if (manosLibres()) p.then(function(){ setTimeout(escucharSola, 350); });
+      return p;
+    }
     /* Lo que Lupi explica en español en la charla libre puede llevar inglés. El cerebro lo pone entre llaves
        («Se dice {I like art}») y cada trozo lo dice su voz, para que el inglés no suene con la voz española.
        Si se le olvidan las llaves, lo que va entre comillas y parece inglés también va con la voz inglesa. */
@@ -1282,7 +1295,8 @@
       if (!w) return;
       es = GLOSA[w] || GLOSA[w.replace(/'s$/, '')] || GLOSA[w.replace(/s$/, '')] || '';
       glosa.innerHTML = '<b lang="en">' + esc(w) + '</b>' + (es ? ' = ' + esc(es) : '');
-      hablar(es ? [{ t: w, l: 'en' }, { t: es.split(' · ')[0], l: 'es' }] : [{ t: w, l: 'en' }], '', 0.85);
+      /* con decir: mientras Lupi dice la palabra no se escucha a sí misma, y luego vuelve a escuchar */
+      decir(es ? [{ t: w, l: 'en' }, { t: es.split(' · ')[0], l: 'es' }] : [{ t: w, l: 'en' }], '', 0.85);
     }
     function pintarPuntos(){
       puntos.hidden = libre;
@@ -1468,7 +1482,32 @@
       Lupi.gesto(si ? 'escuchar' : '', 0);
     }
     /* cómo se usa el micrófono, siempre a la vista mientras no haya otro aviso */
-    function AVISO_MICRO(){ return Oido.disponible() ? 'Mantén pulsado 🎤 mientras hablas, y suéltalo al terminar.' : ''; }
+    function AVISO_MICRO(){
+      if (!Oido.disponible()) return '';
+      return manosLibres() ? 'Habla cuando Lupi termine: te escucha sola. También puedes mantener pulsado 🎤.' : 'Mantén pulsado 🎤 mientras hablas, y suéltalo al terminar.';
+    }
+    /* «Hablar sin pulsar»: escucha sin tocar nada, hasta que el niño se calla (1,8 s) o, si no dice nada, 12 s */
+    function escucharSola(){
+      if (!manosLibres() || !escena || fase !== 'pregunta' || Oido.activo() || pulsadoEn || Voz.ocupada()) return;
+      if (campo && campo.value && document.activeElement === campo) return;   /* está escribiendo */
+      var abierto = Oido.escuchar({
+        idioma: libre ? idiomaMicro : 'en', callado: 1800, espera: 12000,
+        alOir: function(t){ campo.value = t; },
+        alFinal: function(frases){ solaActiva = false; oyendo(false); campo.value = ''; contestar(frases); },
+        alFallo: function(motivo){
+          solaActiva = false; oyendo(false); campo.value = '';
+          if (motivo === 'not-allowed' || motivo === 'service-not-allowed'){
+            /* este navegador no deja escuchar sin pulsar: se sigue manteniendo pulsado */
+            solaNoVa = true; estado.textContent = 'En este aparato hay que mantener pulsado 🎤 para hablar.'; return;
+          }
+          if (motivo === 'no-match') return sinEntender();
+          /* no ha dicho nada: sin regañar; vuelve a escuchar cuando Lupi hable otra vez o al pulsar 🎤 */
+          estado.textContent = 'Cuando quieras, habla después de Lupi o mantén pulsado 🎤.';
+        }
+      });
+      if (abierto){ solaActiva = true; oyendo(true); estado.textContent = libre ? 'Te escucho… Habla cuando quieras.' : 'Te escucho… Habla en inglés.'; }
+      else solaNoVa = true;
+    }
     /* El micrófono escucha mientras se mantiene pulsado y para al soltarlo (con el dedo, el ratón o la tecla) */
     var pulsadoEn = 0, soltadoPronto = false, permisoMicro = '', pediaPermiso = false;
     /* si el navegador todavía va a pedir permiso para el micrófono, se avisa: al pulsar «Permitir» se suelta el botón */
@@ -1480,8 +1519,10 @@
     function apretarMicro(){
       if (fase === 'reaccion'){ Voz.parar(); return; }
       if (fase !== 'pregunta' || pulsadoEn) return;
-      /* la escucha anterior está terminando (como mucho 1,5 s): se espera. Si se quedó colgada, se quita y se empieza de nuevo */
-      if (Oido.activo()){ if (Oido.parando()) return; Oido.cancelar(); oyendo(false); }
+      /* la escucha anterior está terminando (como mucho 1,5 s): se espera. Si se quedó colgada, o es la de
+         «Hablar sin pulsar», se quita y empieza la de mantener pulsado */
+      if (Oido.activo()){ if (Oido.parando() && !solaActiva) return; Oido.cancelar(); oyendo(false); }
+      solaActiva = false;
       callar(); Voz.desbloquear();
       pulsadoEn = Date.now(); soltadoPronto = false; pediaPermiso = permisoMicro === 'prompt';
       var abierto = Oido.escuchar({
@@ -1577,6 +1618,20 @@
       botonIdioma = null;
       if (libre && Oido.disponible()) botonIdioma = ayuda('', function(){ idiomaDelMicro(idiomaMicro === 'es' ? 'en' : 'es'); });
       idiomaDelMicro(idiomaMicro);
+      /* «Hablar sin pulsar»: al terminar de hablar Lupi, el micrófono escucha solo */
+      if (Oido.disponible()){
+        var botonSola = ayuda('', function(){
+          ficha.manosLibres = !manosLibres(); solaNoVa = false; guardarFicha(); pintarSola();
+          if (manosLibres()) escucharSola();
+          else if (solaActiva){ Oido.cancelar(); solaActiva = false; oyendo(false); }
+          else estado.textContent = AVISO_MICRO();
+        });
+        var pintarSola = function(){
+          botonSola.textContent = manosLibres() ? '🎧 Hablar sin pulsar: sí' : '🎧 Hablar sin pulsar: no';
+          botonSola.setAttribute('aria-pressed', manosLibres() ? 'true' : 'false');
+        };
+        pintarSola();
+      }
       estado = el('p', 'il-estado');
       [puntos, hilo, glosa, pista, ops, entrada, ayudas, estado].forEach(function(x){ c.appendChild(x); });
       hilo.addEventListener('click', function(ev){
@@ -1608,6 +1663,8 @@
       micro.addEventListener('click', function(ev){ ev.preventDefault(); });
       micro.addEventListener('keydown', function(ev){ if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat){ ev.preventDefault(); apretarMicro(); } });
       micro.addEventListener('keyup', function(ev){ if (ev.key === ' ' || ev.key === 'Enter'){ ev.preventDefault(); soltarMicro(); } });
+      /* si el niño se pone a escribir, el micrófono deja de escuchar solo */
+      campo.addEventListener('input', function(){ if (solaActiva){ Oido.cancelar(); solaActiva = false; oyendo(false); } });
       entrada.addEventListener('submit', function(ev){
         var t = campo.value.trim();
         ev.preventDefault();
@@ -1839,6 +1896,7 @@
                   charlas: ficha && ficha.charlas ? ficha.charlas : {},
                   codigo: $('codigo').value.replace(/\s+/g, '').slice(0, 40) };
     if (ficha && ficha.bilingue === false) nueva.bilingue = false;   /* si el niño quitó el español, se respeta */
+    if (ficha && ficha.manosLibres === false) nueva.manosLibres = false;   /* y si quitó «Hablar sin pulsar» */
     ficha = nueva;
     guardarFicha();
     if (!empezado) return empezar();
