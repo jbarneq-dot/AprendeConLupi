@@ -4,6 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Inglés con Lupi</title>
+<script>
+  /* El micrófono solo funciona en páginas seguras (https, o en el propio equipo). Si se abre sin seguridad (http)
+     desde otra dirección (por ejemplo, la del ordenador en la red de casa), se pasa a la dirección segura de la web. */
+  (function(){
+    if (location.protocol === 'http:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))
+      location.replace('https://jbarneq-dot.github.io/AprendeConLupi/' + (location.pathname.split('/').pop() || 'ingles.html') + location.search + location.hash);
+  })();
+</script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
   /* Inglés con Lupi · entrada, menú y Lupi animada. Mismo estilo que la portada de Aprende con Lupi. */
@@ -1500,6 +1508,7 @@
     }
     /* el micrófono no deja escuchar: se dice dónde arreglarlo (en Ajustes está el botón «Activar el micrófono») */
     function avisoBloqueado(motivo){
+      if (!window.isSecureContext) return 'Esta página se ha abierto sin conexión segura y así el micrófono no funciona. Ábrela desde https://jbarneq-dot.github.io/AprendeConLupi/ingles.html';
       return motivo === 'service-not-allowed'
         ? 'Este navegador no deja pasar la voz a texto. En ⚙️ (arriba a la derecha) → «Activar el micrófono» está cómo arreglarlo. Mientras, escribe o toca la respuesta.'
         : 'El micrófono está bloqueado. Una persona mayor puede activarlo en ⚙️ (arriba a la derecha) → «Activar el micrófono». Mientras, escribe o toca la respuesta.';
@@ -1928,6 +1937,7 @@
     }
     if (motivo === 'audio-capture') return 'Comprueba que el aparato tiene micrófono y que ninguna otra aplicación lo está usando.';
     if (motivo === 'ocupado') return 'Otra aplicación está usando el micrófono. Ciérrala y vuelve a pulsar este botón.';
+    if (motivo === 'insegura') return 'Ábrela desde la dirección segura (empieza por «https»): https://jbarneq-dot.github.io/AprendeConLupi/ingles.html';
     if (motivo === 'network') return 'Para pasar la voz a texto hace falta internet.';
     if (motivo === 'espera') return 'Si el navegador te ha preguntado, pulsa «Permitir» y vuelve a pulsar este botón.';
     return '';
@@ -1937,7 +1947,8 @@
   var ultimoMicro = 'ninguno todavía';
   function datosMicro(){
     var ua = navigator.userAgent || '', SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    var lineas = ['Navegador: ' + ua, 'Dentro de otra aplicación: ' + (/; wv\)/.test(ua) ? 'sí' : 'no'),
+    var lineas = ['Dirección: ' + location.protocol + '//' + location.host + location.pathname,
+                  'Navegador: ' + ua, 'Dentro de otra aplicación: ' + (/; wv\)/.test(ua) ? 'sí' : 'no'),
                   'Página segura: ' + (window.isSecureContext ? 'sí' : 'no'), 'Voz a texto: ' + (SR ? 'sí' : 'no'),
                   'Micrófono del navegador: ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'sí' : 'no'),
                   'Último intento: ' + ultimoMicro];
@@ -1963,6 +1974,8 @@
   }
   function estadoMicro(){
     $('btnMicro').hidden = !Oido.disponible();
+    /* sin conexión segura ningún navegador deja usar el micrófono */
+    if (!window.isSecureContext) return verMicro('Esta página se ha abierto sin conexión segura y así el navegador no deja usar el micrófono ✖', 'insegura');
     if (!Oido.disponible()) return verMicro('Este navegador no puede pasar la voz a texto ✖', 'sin');
     verMicro('Pulsa el botón para comprobar el micrófono.', '');
     try {
@@ -1977,6 +1990,7 @@
      después se prueba igual que lo usa Lupi, para ver si el servicio que pasa la voz a texto funciona */
   $('btnMicro').addEventListener('click', function(){
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!window.isSecureContext) return verMicro('Esta página se ha abierto sin conexión segura y así el navegador no deja usar el micrófono ✖', 'insegura');
     if (!SR) return verMicro('Este navegador no puede pasar la voz a texto ✖', 'sin');
     Oido.cancelar();
     verMicro('Comprobando… Si el navegador pregunta, pulsa «Permitir».', '');
