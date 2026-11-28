@@ -139,6 +139,7 @@
   .il-micro{flex:none; width:64px; height:64px; padding:0; border:0; border-radius:50%; background:var(--il-accent); font-size:28px; line-height:1; box-shadow:0 5px 0 #B83F20;
     touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}   /* se mantiene pulsado: sin menú ni selección al dejar el dedo */
   .il-micro.oyendo{background:#D92D2D; box-shadow:0 5px 0 #9E1F1F; animation:il-late 1s ease-in-out infinite}
+  .il-ayuda.resalta{background:#FFE9A8; border-color:#E0A800; animation:il-late 1.2s ease-in-out infinite}   /* Lupi ofrece pasar */
   @keyframes il-late{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
   .il-entrada .il-input{flex:1; min-width:0; min-height:56px}
   .il-enviar{flex:none; width:56px; height:56px; padding:0; border:0; border-radius:16px; background:var(--il-ink); color:#FFFFFF; font-size:22px}
@@ -194,7 +195,7 @@
     .il-velo.lado .il-hoja{margin:auto 0 0; width:100%; max-height:56vh; overflow-x:hidden; overflow-y:auto}
   }
   @media (prefers-reduced-motion:reduce){
-    .il-nube, .il-lupi .lp-todo, .il-lupi.g-bien .lp-todo, .il-micro.oyendo{animation:none}
+    .il-nube, .il-lupi .lp-todo, .il-lupi.g-bien .lp-todo, .il-micro.oyendo, .il-ayuda.resalta{animation:none}
     .il-puerta:hover{transform:none}
   }
 </style>
@@ -739,13 +740,15 @@
       var SR = clase(), yo;
       if (!SR) return false;
       cancelar();
-      yo = { r: null, hecho: [], motivo: '', empezo: Date.now(), ultimo: 0, parado: false, cancelado: false, reloj: 0 };
+      yo = { r: null, hecho: [], motivo: '', empezo: Date.now(), ultimo: 0, parado: false, cancelado: false, reloj: 0, sonido: false };
       function acabar(){
         clearInterval(yo.reloj);
         if (rec === yo) rec = null;
         var l = lecturas(yo.hecho);
         l.hablado = true;
-        if (l.length) op.alFinal(l); else op.alFallo(yo.motivo || 'no-speech');
+        /* «no-match»: ha oído voz, pero no ha entendido ninguna palabra (seguramente no sonó clara);
+           «no-speech»: no ha oído nada */
+        if (l.length) op.alFinal(l); else op.alFallo(yo.motivo || (yo.sonido ? 'no-match' : 'no-speech'));
       }
       function abrir(){
         var r = new SR(), aqui = [], pendiente = '';
@@ -764,6 +767,8 @@
         };
         /* «no-speech» solo quiere decir que aún no ha oído nada: se sigue escuchando */
         r.onerror = function(ev){ if (ev.error !== 'no-speech' && ev.error !== 'aborted') yo.motivo = ev.error || 'error'; };
+        /* ha oído voz (aunque luego no entienda ninguna palabra) */
+        r.onspeechstart = r.onsoundstart = r.onnomatch = function(){ yo.sonido = true; };
         r.onend = function(){
           /* si al soltar el botón el navegador no ha dado por terminado lo último que oyó, vale lo que llevaba entendido
              (si no, a veces decía «no te oigo» aunque había oído la palabra) */
@@ -1107,7 +1112,8 @@
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ codigo: ficha.codigo || '', edad: ficha.edad, nivel: ficha.nivel, apodo: ficha.apodo,
                                bilingue: ficha.bilingue !== false, memoria: memoria, texto: texto,
-                               hablado: !!voz, otras: voz ? voz.otras : [], confianza: voz ? voz.seguro : null })
+                               hablado: !!voz, otras: voz ? voz.otras : [], confianza: voz ? voz.seguro : null,
+                               sinEntender: !!(voz && voz.sinEntender) })
       }).then(function(r){
         return r.json().then(function(j){
           if (!r.ok || !j || !j.en) throw { mensaje: j && j.mensaje };
@@ -1145,6 +1151,7 @@
     var hilo, glosa, pista, ops, entrada, micro, campo, ayudas, estado, puntos, globoQ = null;
     var libre = false, memoria = [], idiomaMicro = 'es', botonIdioma = null;   /* charla libre: lo que se lleva hablado y en qué idioma habla el niño al micrófono */
     var enDirecto = null;   /* charla libre: la frase en inglés de Lupi con su audio de Inworld, para «Repite» y «Más despacio» */
+    var botonPasar = null;  /* «Pasamos»: se ilumina cuando Lupi ofrece pasar a la siguiente */
     function fraseActual(){ return libre && enDirecto && enDirecto.t === actual() ? enDirecto : { t: actual(), l: 'en' }; }
 
     function bilingue(){ return ficha.bilingue !== false; }   /* Lupi lo dice también en español, salvo que el niño lo quite */
@@ -1284,7 +1291,7 @@
     function preguntar(){
       var frases;
       paso = escena.pasos[n]; txtQ = paso.q; fase = 'pregunta'; fallos = 0; ayudado = false; espera = null;
-      pintarPuntos(); pista.hidden = true; ops.hidden = true;
+      pintarPuntos(); pista.hidden = true; ops.hidden = true; resaltarPasar(false);
       estado.textContent = Oido.disponible() ? '' : 'En este navegador Lupi no puede oírte. Escribe o toca la respuesta.';
       globoQ = globo('lupi', txtQ, paso.es);
       frases = [{ t: txtQ, l: 'en' }];
@@ -1311,11 +1318,13 @@
       if (p.guarda === 'nombre') nombreDicho = String(v);
       reaccion(par, limpia ? 'bien' : 'animo', antes);
     }
-    /* Lupi no ha entendido: primero pide repetir, luego lo explica en español y enseña respuestas, y a la tercera da la solución.
+    /* Lupi no ha entendido: primero pide repetir, luego lo explica en español y enseña respuestas, y desde el tercer
+       intento dice la respuesta y ofrece en español pasar a la siguiente (el botón «Pasamos» se ilumina).
        oido: lo que ha entendido el micrófono o lo que ha escrito el niño. Si ha oído palabras, no es que no le oiga:
-       es que no es la respuesta (lo que oyó se ve en la burbuja del niño). */
-    function fallo(oido){
-      var p = paso, lineas;
+       es que no es la respuesta (lo que oyó se ve en la burbuja del niño).
+       sinTexto: ha hablado pero el micrófono no ha entendido ninguna palabra: Lupi le dice cómo suena para que lo repita. */
+    function fallo(oido, sinTexto){
+      var p = paso, modelo = p.sol || p.yo || '';
       fallos++;
       if (espera && espera.tipo === 'ingles'){
         if (fallos >= 2) return acierto(espera.v, true);
@@ -1324,18 +1333,28 @@
       if (fallos === 1){
         mostrarPista();
         if (/[a-z]/i.test(limpio(oido))) return decir([{ t: "That's not the answer. Try again.", l: 'en' }, { t: 'Esa no es la respuesta. Inténtalo otra vez.', l: 'es' }], 'pensar');
+        if (sinTexto && modelo) return decir([{ t: "I didn't understand that word. Listen and repeat.", l: 'en' }, { t: 'No he entendido la palabra. Escucha y repite.', l: 'es' }, { t: modelo, l: 'en' }], 'escuchar', 0.85);
         return decir([{ t: "Sorry, I didn't catch that. Try again.", l: 'en' }, { t: 'No te he entendido. Inténtalo otra vez.', l: 'es' }], 'pensar');
       }
       ayudado = true;
       if (fallos === 2){
         mostrarPista(); mostrarFichas(); subtitulo(globoQ);
-        return decir(trozos(p.ayuda).concat([{ t: txtQ, l: 'en' }]), 'pensar', 0.9);
+        return decir(trozos(p.ayuda).concat([{ t: sinTexto && modelo ? modelo : txtQ, l: 'en' }]), 'pensar', 0.9);
       }
-      lineas = p.sol ? ["Let's say it together.", p.sol] : ['Listen to me.', p.yo, "Let's go on."];
-      fase = 'reaccion'; espera = null; pista.hidden = true; ops.hidden = true;
-      globo('lupi', lineas.join(' '), p.sol ? 'Vamos a decirlo juntos.' : 'Escúchame a mí. Y seguimos.');
-      despues(decir(lineas.map(function(t){ return { t: t, l: 'en' }; }), 'animo', 0.9), siguiente);
+      mostrarPista(); mostrarFichas(); resaltarPasar(true);
+      return decir([{ t: 'Listen to me.', l: 'en' }].concat(modelo ? [{ t: modelo, l: 'en' }] : [],
+                   [{ t: 'Si quieres, pasamos a la siguiente: pulsa «Pasamos». O inténtalo otra vez.', l: 'es' }]), 'animo', 0.85);
     }
+    /* Ha hablado, pero el micrófono no ha entendido ninguna palabra: seguramente le cuesta pronunciarla. Lupi ayuda. */
+    function sinEntender(){
+      if (fase !== 'pregunta') return;
+      callar();
+      globo('tu', '🎤 No se ha entendido la palabra');
+      if (libre) return pensar('…', { otras: [], seguro: null, sinEntender: true });
+      fallo('', true);
+    }
+    /* el botón «Pasamos» se ilumina cuando Lupi ofrece pasar */
+    function resaltarPasar(si){ if (botonPasar) botonPasar.classList.toggle('resalta', !!si); }
     function recibir(r){
       var p = paso, v = r.v, en, frase;
       if (r.que === 'nada') return fallo(r.oido);
@@ -1383,7 +1402,7 @@
       var p = paso, lineas, fr, v;
       if (fase === 'reaccion'){ Voz.parar(); return; }
       if (fase !== 'pregunta') return;
-      callar();
+      callar(); resaltarPasar(false);
       if (Oido.activo()){ Oido.cancelar(); oyendo(false); }
       if (libre){ globo('tu', '⏭️ Pasamos'); return pensar('Pasamos.'); }
       ayudado = true;
@@ -1438,6 +1457,8 @@
           else if (motivo === 'network') estado.textContent = 'El micrófono necesita internet. Escribe o toca la respuesta.';
           /* un toque corto sin decir nada: no es que no le oiga, es que hay que mantenerlo pulsado */
           else if (soltadoPronto) estado.textContent = 'Mantén pulsado el micrófono mientras hablas, y suéltalo al terminar.';
+          /* ha hablado, pero no se entiende ninguna palabra: Lupi ayuda con la pronunciación («no te oigo» es solo si no oye nada) */
+          else if (motivo === 'no-match') sinEntender();
           else if (motivo !== 'aborted'){
             estado.textContent = 'No te he oído. Mantén pulsado el micrófono mientras hablas.';
             decir([{ t: "I can't hear you.", l: 'en' }, { t: 'No te oigo.', l: 'es' }], 'escuchar');
@@ -1494,7 +1515,7 @@
       ayudas = el('div', 'il-ayudas');
       function ayuda(texto, alPulsar){ var x = el('button', 'il-ayuda', texto); x.type = 'button'; x.addEventListener('click', alPulsar); ayudas.appendChild(x); return x; }
       ayuda('🤔 No lo entiendo', noEntiendo);
-      ayuda('⏭️ Pasamos', pasar);
+      botonPasar = ayuda('⏭️ Pasamos', pasar);
       ayuda('🔁 Repite', function(){ if (fase === 'pregunta') decir([fraseActual()]); });
       ayuda('🐢 Más despacio', function(ev){
         lento = !lento; ev.currentTarget.setAttribute('aria-pressed', lento ? 'true' : 'false');
