@@ -136,7 +136,8 @@
   .il-op .em{font-size:22px; line-height:1}
   .il-sw{flex:none; width:22px; height:22px; border-radius:50%; border:2px solid rgba(43,34,80,.3)}
   .il-entrada{display:flex; align-items:center; gap:10px; margin-top:12px}
-  .il-micro{flex:none; width:64px; height:64px; padding:0; border:0; border-radius:50%; background:var(--il-accent); font-size:28px; line-height:1; box-shadow:0 5px 0 #B83F20}
+  .il-micro{flex:none; width:64px; height:64px; padding:0; border:0; border-radius:50%; background:var(--il-accent); font-size:28px; line-height:1; box-shadow:0 5px 0 #B83F20;
+    touch-action:none; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none}   /* se mantiene pulsado: sin menú ni selección al dejar el dedo */
   .il-micro.oyendo{background:#D92D2D; box-shadow:0 5px 0 #9E1F1F; animation:il-late 1s ease-in-out infinite}
   @keyframes il-late{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
   .il-entrada .il-input{flex:1; min-width:0; min-height:56px}
@@ -713,10 +714,10 @@
 
   /* ===== Oído: el micrófono del navegador pasa la voz a texto ===== */
   var Oido = (function(){
-    /* Escucha hasta que el niño pulsa otra vez el micrófono: las pausas al pensar no lo cortan.
-       Si el navegador deja de escuchar por su cuenta, se vuelve a abrir. Por si se le olvida pulsar:
-       para solo tras 8 s callado después de hablar, o a los 30 s. */
-    var rec = null, TOPE = 30000, CALLADO = 8000;
+    /* Escucha mientras el niño mantiene pulsado el micrófono (op.mantener) y para al soltarlo: las pausas al pensar
+       no lo cortan. Si el navegador deja de escuchar por su cuenta, se vuelve a abrir. Como mucho, 45 s.
+       Sin op.mantener, además para a los 8 s callado después de hablar. */
+    var rec = null, TOPE = 45000, CALLADO = 8000;
     function clase(){ return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
     function cancelar(){ if (rec){ rec.cancelado = true; clearInterval(rec.reloj); try { rec.r.abort(); } catch (e) {} rec = null; } }
     function terminar(){ if (rec){ rec.parado = true; try { rec.r.stop(); } catch (e) {} } }
@@ -747,7 +748,7 @@
         if (l.length) op.alFinal(l); else op.alFallo(yo.motivo || 'no-speech');
       }
       function abrir(){
-        var r = new SR(), aqui = [];
+        var r = new SR(), aqui = [], pendiente = '';
         r.lang = op.idioma === 'es' ? 'es-ES' : 'en-GB'; r.interimResults = true; r.continuous = true; r.maxAlternatives = 4;
         r.onresult = function(ev){
           var fin = [], prov = '', i, k, res, alts;
@@ -758,13 +759,17 @@
             alts.seguro = res[0] && typeof res[0].confidence === 'number' ? res[0].confidence : null;
             if (res.isFinal) fin.push(alts); else prov += ' ' + alts[0];
           }
-          aqui = fin; yo.ultimo = Date.now();
+          aqui = fin; pendiente = prov.trim(); yo.ultimo = Date.now();
           if (op.alOir) op.alOir((texto(yo.hecho.concat(aqui)) + prov).trim());
         };
         /* «no-speech» solo quiere decir que aún no ha oído nada: se sigue escuchando */
         r.onerror = function(ev){ if (ev.error !== 'no-speech' && ev.error !== 'aborted') yo.motivo = ev.error || 'error'; };
         r.onend = function(){
-          yo.hecho = yo.hecho.concat(aqui); aqui = [];
+          /* si al soltar el botón el navegador no ha dado por terminado lo último que oyó, vale lo que llevaba entendido
+             (si no, a veces decía «no te oigo» aunque había oído la palabra) */
+          var p = pendiente ? [pendiente] : null;
+          if (p) p.seguro = null;
+          yo.hecho = yo.hecho.concat(aqui, p ? [p] : []); aqui = []; pendiente = '';
           if (yo.cancelado) return;
           if (!yo.parado && !yo.motivo && Date.now() - yo.empezo < TOPE){
             try { abrir(); return; } catch (e) {}
@@ -778,7 +783,7 @@
       try { abrir(); } catch (e) { rec = null; return false; }
       yo.reloj = setInterval(function(){
         var ahora = Date.now();
-        if (ahora - yo.empezo > TOPE || (yo.ultimo && ahora - yo.ultimo > CALLADO)) terminar();
+        if (ahora - yo.empezo > TOPE || (!op.mantener && yo.ultimo && ahora - yo.ultimo > CALLADO)) terminar();
       }, 500);
       return true;
     }
@@ -1306,8 +1311,10 @@
       if (p.guarda === 'nombre') nombreDicho = String(v);
       reaccion(par, limpia ? 'bien' : 'animo', antes);
     }
-    /* Lupi no ha entendido: primero pide repetir, luego lo explica en español y enseña respuestas, y a la tercera da la solución */
-    function fallo(){
+    /* Lupi no ha entendido: primero pide repetir, luego lo explica en español y enseña respuestas, y a la tercera da la solución.
+       oido: lo que ha entendido el micrófono o lo que ha escrito el niño. Si ha oído palabras, no es que no le oiga:
+       es que no es la respuesta (lo que oyó se ve en la burbuja del niño). */
+    function fallo(oido){
       var p = paso, lineas;
       fallos++;
       if (espera && espera.tipo === 'ingles'){
@@ -1316,6 +1323,7 @@
       }
       if (fallos === 1){
         mostrarPista();
+        if (/[a-z]/i.test(limpio(oido))) return decir([{ t: "That's not the answer. Try again.", l: 'en' }, { t: 'Esa no es la respuesta. Inténtalo otra vez.', l: 'es' }], 'pensar');
         return decir([{ t: "Sorry, I didn't catch that. Try again.", l: 'en' }, { t: 'No te he entendido. Inténtalo otra vez.', l: 'es' }], 'pensar');
       }
       ayudado = true;
@@ -1330,7 +1338,7 @@
     }
     function recibir(r){
       var p = paso, v = r.v, en, frase;
-      if (r.que === 'nada') return fallo();
+      if (r.que === 'nada') return fallo(r.oido);
       if (r.que === 'es'){
         if (espera && espera.tipo === 'ingles') return acierto(espera.v, true);   /* ya se lo ha enseñado: se da por buena */
         ayudado = true; fallos = 0; espera = { tipo: 'ingles', v: v }; en = enIngles(v);
@@ -1368,7 +1376,23 @@
         if (x.que !== 'nada' && (!r || peso[x.que] < peso[r.que])){ r = x; visto = textos[i]; }
       }
       globo('tu', visto);
-      recibir(r || { que: 'nada' });
+      recibir(r || { que: 'nada', oido: visto });
+    }
+    /* «Pasamos»: si se atasca (por ejemplo, con una pronunciación), Lupi dice la respuesta y sigue con lo siguiente */
+    function pasar(){
+      var p = paso, lineas, fr, v;
+      if (fase === 'reaccion'){ Voz.parar(); return; }
+      if (fase !== 'pregunta') return;
+      callar();
+      if (Oido.activo()){ Oido.cancelar(); oyendo(false); }
+      if (libre){ globo('tu', '⏭️ Pasamos'); return pensar('Pasamos.'); }
+      ayudado = true;
+      if (espera && espera.tipo === 'ingles') return acierto(espera.v, true);
+      if (espera && espera.tipo === 'frase'){ v = espera.v; fr = espera.frase; espera = null; return acierto(v, true, ['You can say:', fr]); }
+      lineas = p.sol ? ["Let's say it together.", p.sol] : ['Listen to me.', p.yo, "Let's go on."];
+      fase = 'reaccion'; espera = null; pista.hidden = true; ops.hidden = true;
+      globo('lupi', lineas.join(' '), p.sol ? 'Vamos a decirlo juntos.' : 'Escúchame a mí. Y seguimos.');
+      despues(decir(lineas.map(function(t){ return { t: t, l: 'en' }; }), 'animo', 0.9), siguiente);
     }
     function tocar(v, texto){
       var p = paso;
@@ -1393,16 +1417,18 @@
     function oyendo(si){
       micro.classList.toggle('oyendo', si);
       micro.setAttribute('aria-pressed', si ? 'true' : 'false');
-      estado.textContent = !si ? '' : libre ? 'Te escucho… Pulsa otra vez cuando termines.' : 'Te escucho… Habla en inglés. Pulsa otra vez cuando termines.';
+      estado.textContent = !si ? '' : libre ? 'Te escucho… Suelta el botón cuando termines.' : 'Te escucho… Habla en inglés. Suelta el botón cuando termines.';
       Lupi.gesto(si ? 'escuchar' : '', 0);
     }
-    function alMicro(){
+    /* El micrófono escucha mientras se mantiene pulsado y para al soltarlo (con el dedo, el ratón o la tecla) */
+    var pulsadoEn = 0, soltadoPronto = false;
+    function apretarMicro(){
       if (fase === 'reaccion'){ Voz.parar(); return; }
-      if (fase !== 'pregunta') return;
-      if (Oido.activo()){ Oido.terminar(); return; }
+      if (fase !== 'pregunta' || Oido.activo()) return;
       callar(); Voz.desbloquear();
+      pulsadoEn = Date.now(); soltadoPronto = false;
       var abierto = Oido.escuchar({
-        idioma: libre ? idiomaMicro : 'en',
+        idioma: libre ? idiomaMicro : 'en', mantener: true,
         alOir: function(t){ campo.value = t; },
         alFinal: function(frases){ oyendo(false); campo.value = ''; contestar(frases); },
         alFallo: function(motivo){
@@ -1410,13 +1436,20 @@
           if (motivo === 'not-allowed' || motivo === 'service-not-allowed') estado.textContent = 'El micrófono no tiene permiso. Pide a una persona mayor que lo permita, o escribe la respuesta.';
           else if (motivo === 'audio-capture') estado.textContent = 'No encuentro ningún micrófono. Escribe o toca la respuesta.';
           else if (motivo === 'network') estado.textContent = 'El micrófono necesita internet. Escribe o toca la respuesta.';
+          /* un toque corto sin decir nada: no es que no le oiga, es que hay que mantenerlo pulsado */
+          else if (soltadoPronto) estado.textContent = 'Mantén pulsado el micrófono mientras hablas, y suéltalo al terminar.';
           else if (motivo !== 'aborted'){
-            estado.textContent = 'No te he oído. Pulsa el micrófono y habla.';
+            estado.textContent = 'No te he oído. Mantén pulsado el micrófono mientras hablas.';
             decir([{ t: "I can't hear you.", l: 'en' }, { t: 'No te oigo.', l: 'es' }], 'escuchar');
           }
         }
       });
       if (abierto) oyendo(true); else estado.textContent = 'No he podido abrir el micrófono. Escribe o toca la respuesta.';
+    }
+    function soltarMicro(){
+      if (!pulsadoEn) return;
+      soltadoPronto = Date.now() - pulsadoEn < 600; pulsadoEn = 0;
+      if (Oido.activo()) Oido.terminar();
     }
 
     /* ----- final: estrellas y vuelta a la lista ----- */
@@ -1450,7 +1483,7 @@
       pista = el('p', 'il-pista'); pista.hidden = true;
       ops = el('div', 'il-ops'); ops.hidden = true;
       entrada = el('form', 'il-entrada'); entrada.setAttribute('autocomplete', 'off');
-      micro = el('button', 'il-micro', '🎤'); micro.type = 'button'; micro.setAttribute('aria-label', 'Hablar con el micrófono');
+      micro = el('button', 'il-micro', '🎤'); micro.type = 'button'; micro.setAttribute('aria-label', 'Mantén pulsado para hablar'); micro.title = 'Mantén pulsado mientras hablas';
       campo = el('input', 'il-input'); campo.maxLength = libre ? 200 : 80;
       campo.setAttribute('placeholder', libre ? 'Escribe aquí, en español o en inglés' : 'Escribe aquí en inglés'); campo.setAttribute('aria-label', 'Escribe tu respuesta');
       campo.setAttribute('enterkeyhint', 'send'); campo.setAttribute('autocapitalize', 'off'); campo.setAttribute('autocorrect', 'off'); campo.setAttribute('spellcheck', 'false');
@@ -1461,6 +1494,7 @@
       ayudas = el('div', 'il-ayudas');
       function ayuda(texto, alPulsar){ var x = el('button', 'il-ayuda', texto); x.type = 'button'; x.addEventListener('click', alPulsar); ayudas.appendChild(x); return x; }
       ayuda('🤔 No lo entiendo', noEntiendo);
+      ayuda('⏭️ Pasamos', pasar);
       ayuda('🔁 Repite', function(){ if (fase === 'pregunta') decir([fraseActual()]); });
       ayuda('🐢 Más despacio', function(ev){
         lento = !lento; ev.currentTarget.setAttribute('aria-pressed', lento ? 'true' : 'false');
@@ -1488,7 +1522,18 @@
           decir(g.piezasEs || (g.getAttribute('data-voz') ? partirEs(g.getAttribute('data-voz')) : [{ t: g.getAttribute('data-es'), l: 'es' }]));
         }
       });
-      micro.addEventListener('click', alMicro);
+      /* pulsar y mantener para hablar: escucha hasta soltar */
+      micro.addEventListener('pointerdown', function(ev){
+        if (ev.button > 0) return;
+        ev.preventDefault();
+        try { micro.setPointerCapture(ev.pointerId); } catch (x) {}
+        apretarMicro();
+      });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function(t){ micro.addEventListener(t, soltarMicro); });
+      micro.addEventListener('contextmenu', function(ev){ ev.preventDefault(); });
+      micro.addEventListener('click', function(ev){ ev.preventDefault(); });
+      micro.addEventListener('keydown', function(ev){ if ((ev.key === ' ' || ev.key === 'Enter') && !ev.repeat){ ev.preventDefault(); apretarMicro(); } });
+      micro.addEventListener('keyup', function(ev){ if (ev.key === ' ' || ev.key === 'Enter'){ ev.preventDefault(); soltarMicro(); } });
       entrada.addEventListener('submit', function(ev){
         var t = campo.value.trim();
         ev.preventDefault();
