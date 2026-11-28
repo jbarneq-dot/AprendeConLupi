@@ -1149,8 +1149,22 @@
         }
         lista.push({ t: es.slice(desde), l: 'es' });
       }
-      return lista.map(function(x){ return { t: x.t.replace(/^[\s«»"“”,.;:]+|[\s«»"“”]+$/g, ''), l: x.l }; })
-                  .filter(function(x){ return /[0-9A-Za-zÀ-ÿ]/.test(x.t); });
+      /* a veces el cerebro pone entre llaves una palabra española («{mi}»): esa la dice la voz española;
+         y los trozos seguidos del mismo idioma se dicen de una vez */
+      var juntos = [];
+      lista.map(function(x){
+             var p = (x.t.match(/^[\s«»"“”]*([,.;:])/) || [])[1] || '', t = x.t.replace(/^[\s«»"“”,.;:]+|[\s«»"“”]+$/g, '');
+             return { t: t, p: p, l: x.l === 'en' && pareceEspanol(t) ? 'es' : x.l };
+           })
+           .filter(function(x){ return /[0-9A-Za-zÀ-ÿ]/.test(x.t); })
+           .forEach(function(x){ var u = juntos[juntos.length - 1]; if (u && u.l === x.l) u.t += x.p + ' ' + x.t; else juntos.push({ t: x.t, l: x.l }); });
+      return juntos;
+    }
+    var ESPANOL = ' mi mis tu tus su sus el la los las de del que y un una uno es son con por para muy mas si tambien pero ';
+    function pareceEspanol(s){
+      var ws = limpio(s).split(' ').filter(Boolean);
+      if (/[áéíóúñ¿¡]/i.test(s)) return true;
+      return ws.length > 0 && ws.every(function(w){ return ESPANOL.indexOf(' ' + w + ' ') >= 0 && !GLOSA[w]; });
     }
     /* en pantalla, el inglés va entre comillas en lugar de llaves */
     function verEs(es){ return String(es || '').replace(/[«"“]?\{([^{}]+)\}[»"”]?/g, '«$1»'); }
