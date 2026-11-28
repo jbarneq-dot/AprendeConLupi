@@ -262,6 +262,11 @@
       <span class="lh-disc" style="background:#E3F6D8;"><span class="lh-emoji" aria-hidden="true">🌱</span></span>
       <span class="lh-name">Juega en Inglés</span>
     </a>
+    <a class="lh-stop lh-s6" href="ingles.html" aria-label="Entrar en Inglés con Lupi">
+      <span class="lh-disc" style="background:#6FB1EE;"><span class="lh-emoji" aria-hidden="true">💬</span></span>
+      <span class="lh-name">Inglés con Lupi</span>
+      <span class="lh-won"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg><span data-lh-game="ingles">0</span></span>
+    </a>
     <p class="lh-sign lh-sign-left">Cambia el nombre y personaje en la tienda.</p>
     <button type="button" class="lh-shop" id="lhShopBtn" aria-label="Entrar en la tienda">
       <svg viewBox="0 0 120 104" aria-hidden="true">
@@ -415,6 +420,7 @@
     { id:'cuentos', name:'CuentaCuentos', color:'#E6AC47' },
     { id:'abecedario', name:'Palabras', color:'#FF6B4A' },
     { id:'mates', name:'Primaria 3º', color:'#E0A400' },
+    { id:'ingles', name:'Inglés con Lupi', color:'#33B8C4' },
     { id:'tablas', name:'Tablas', color:'#8A5CF6' },
     { id:'cuerpo', name:'Cuerpo Explorador', color:'#D9344B' },
     { id:'batalla', name:'Batalla de Lupi', color:'#3E7BD6' },
@@ -1228,7 +1234,7 @@
     return SUGGEST_DIRECT ? m[1] + '/formResponse?' + q + '&submit=Submit' : m[1] + '/viewform?usp=pp_url&' + q;
   }
   var SUGGEST_EMAIL = '';
-  var GAMES = ['CuentaCuentos', 'Palabras', 'Primaria 3º', 'Tablas', 'Cuerpo Explorador', 'Juega en Inglés', 'Batalla de Lupi', 'La tienda de Lupi', 'Otra cosa'];
+  var GAMES = ['CuentaCuentos', 'Palabras', 'Primaria 3º', 'Tablas', 'Cuerpo Explorador', 'Juega en Inglés', 'Inglés con Lupi', 'Batalla de Lupi', 'La tienda de Lupi', 'Otra cosa'];
   var $ = function(id){ return document.getElementById(id); };
   var root = $('lupiSug'), card = $('sgCard'), data, step;
   function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
