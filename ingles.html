@@ -162,6 +162,12 @@
   .il-nota{margin:10px 0 0; font-size:14.5px; line-height:1.35; color:var(--il-soft)}
   #microAyuda{white-space:pre-line; color:var(--il-ink, #2B2250); font-weight:600}   /* pasos para desbloquear el micrófono, uno por línea */
   .il-datos{white-space:pre-wrap; word-break:break-word; font-size:12.5px; line-height:1.35; background:#F4F1FB; border-radius:12px; padding:10px; margin:8px 0}
+  /* el código de la charla libre, pedido dentro de la charla */
+  .il-pedir{margin:10px 0; padding:12px 14px; border-radius:18px; background:#FFF6E0; font-size:15.5px; line-height:1.35}
+  .il-pedir p{margin:0 0 8px}
+  .il-pedir .il-fila{flex-wrap:nowrap}
+  .il-pedir .il-input{flex:1; min-width:0}
+  .il-pedir .il-nota{margin:8px 0 0}
 
   /* ----- ventanas: empezar y ficha ----- */
   /* la ventana se centra con margin:auto: si no cabe, se desliza la pantalla entera y no se corta por arriba */
@@ -312,6 +318,7 @@
       <label class="il-campo" for="codigo">Código para la charla libre</label>
       <input class="il-input" id="codigo" name="codigo" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false">
       <p class="il-nota">Lo da quien invita al niño. Sin código, Lupi no contesta a las preguntas libres.</p>
+      <p class="il-nota" id="codigoEstado" aria-live="polite"></p>
     </div>
     <div class="il-pie"><button type="submit" class="il-boton" id="fichaOk" disabled>Empezar</button></div>
     <p class="il-nota">El apodo y la edad se guardan solo en este aparato.</p>
@@ -334,7 +341,7 @@
         <button type="button" class="il-boton sec" data-prueba="audio">Audio grabado</button>
       </div>
       <p class="il-nota" id="vocesInfo"></p>
-      <p class="il-nota">Para hablar con Lupi, el navegador pasa la voz a texto con su propio servicio de internet. Aprende con Lupi no guarda la voz.</p>
+      <p class="il-nota">Para hablar con Lupi, la voz se pasa a texto por internet: con el código, el oído de Lupi (entiende español e inglés); sin él, el servicio del navegador. Aprende con Lupi no guarda la voz.</p>
       <hr class="il-raya">
       <button type="button" class="il-enlace" id="btnBorrar">Borrar la ficha de inglés de este aparato</button>
     </div>
@@ -470,7 +477,12 @@
     o.nivel = Math.min(4, Math.max(0, Math.round(Number(o.nivel)) || 0));
     return o;
   }
-  function guardarFicha(){ try { localStorage.setItem(CLAVE, JSON.stringify(ficha)); } catch (e) {} }
+  /* Devuelve si se ha podido guardar (con los datos del sitio bloqueados en el navegador, no se guarda nada) */
+  function guardarFicha(){
+    try { var t = JSON.stringify(ficha); localStorage.setItem(CLAVE, t); return localStorage.getItem(CLAVE) === t; } catch (e) { return false; }
+  }
+  /* El código de la charla libre, tal como lo da quien invita (lupi-…): sin espacios, comillas ni puntos al copiarlo */
+  function limpiarCodigo(s){ return String(s || '').toLowerCase().replace(/[^a-z0-9-]/g, '').slice(0, 40); }
   /* Si en la tienda de la portada le pusieron nombre al personaje, se propone como apodo */
   function nombreDeLaPortada(){
     try {
@@ -1088,7 +1100,11 @@
       return nube() ? 'el de Lupi (entiende español e inglés). Último: ' + ultimaNube
            : (clase() ? 'el del navegador' : 'ninguno') + (nubeNoVa ? '. El de Lupi falló: ' + nubeNoVa : !ficha || !ficha.codigo ? ' (el de Lupi necesita el código de la charla libre)' : '');
     }
-    return { disponible: function(){ return nube() || !!clase(); }, nube: nube, estado: estado,
+    /* al cambiar el código se vuelve a probar el oído de Lupi; si el código no vale, se usa directamente el del navegador
+       (así no se pierde lo primero que dice el niño) */
+    function reiniciar(){ nubeNoVa = ''; fallosNube = 0; }
+    function sinNube(motivo){ nubeNoVa = motivo; }
+    return { disponible: function(){ return nube() || !!clase(); }, nube: nube, estado: estado, reiniciar: reiniciar, sinNube: sinNube,
              activo: function(){ return !!rec || !!sesion; },
              parando: function(){ return (!!rec && rec.parado) || (!!sesion && (sesion.parado || sesion.cerrado)); },
              escuchar: escuchar, terminar: terminar, cancelar: cancelar, lecturas: lecturas };
@@ -1415,10 +1431,15 @@
                                sinEntender: !!(voz && voz.sinEntender) })
       }).then(function(r){
         return r.json().then(function(j){
-          if (!r.ok || !j || !j.en) throw { mensaje: j && j.mensaje };
+          if (!r.ok || !j || !j.en) throw { mensaje: j && j.mensaje, estado: r.status };
           return j;
-        }, function(){ throw { mensaje: '' }; });
+        }, function(){ throw { mensaje: '', estado: r.status }; });
       });
+    }
+    /* ¿Vale el código? true, false o null (no se ha podido saber: sin internet) */
+    function comprobarCodigo(c){
+      return fetch(DIRECCION + '/codigo', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo: c }) })
+        .then(function(r){ return r.status === 200 ? true : r.status === 403 ? false : null; }, function(){ return null; });
     }
     /* La voz de Lupi para lo que dice en directo (Inworld, de pago): el intermediario devuelve el audio de cada trozo.
        Si tarda más de 6 s o falla, se sigue sin él y habla la voz del aparato. Devuelve una dirección por trozo (o '') */
@@ -1452,7 +1473,7 @@
         return r.json().then(function(j){ return { estado: r.status, j: j || {} }; }, function(){ return { estado: r.status, j: {} }; });
       }, function(e){ clearTimeout(reloj); throw e; });
     }
-    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar, voz: voz, oir: oir };
+    return { lista: function(){ return !!DIRECCION; }, preguntar: preguntar, voz: voz, oir: oir, comprobarCodigo: comprobarCodigo };
   })();
   var LIBRE = { id: 'libre', libre: true, en: 'Ask me anything', es: 'Pregúntame lo que quieras', pasos: [] };
 
@@ -1980,11 +2001,53 @@
     /* ----- charla libre: el niño pregunta lo que quiera y contesta el cerebro ----- */
     function empezarLibre(){
       var en = 'Hello' + (ficha.apodo ? ', ' + ficha.apodo : '') + '! Ask me anything.', es = '¡Hola! Pregúntame lo que quieras, en español o en inglés.';
+      var saludar = function(){
+        fase = 'pregunta';
+        estado.textContent = Oido.disponible() ? AVISO_MICRO() : 'En este navegador Lupi no puede oírte. Escribe lo que quieras decirle.';
+        decir(bilingue() ? [{ t: en, l: 'en' }, { t: es, l: 'es' }] : [{ t: en, l: 'en' }], 'saludo');
+      };
       pintarPuntos(); fase = 'pregunta'; txtQ = en;
       glosa.textContent = 'Lupi es un programa de inteligencia artificial, no una persona. A veces se equivoca.';
-      estado.textContent = Oido.disponible() ? AVISO_MICRO() : 'En este navegador Lupi no puede oírte. Escribe lo que quieras decirle.';
       globoQ = globo('lupi', en, es);
-      decir(bilingue() ? [{ t: en, l: 'en' }, { t: es, l: 'es' }] : [{ t: en, l: 'en' }], 'saludo');
+      /* sin código no puede contestar: se pide antes de empezar, no después de que el niño hable */
+      if (!ficha.codigo) return pedirCodigo(saludar);
+      saludar();
+    }
+    /* Falta el código o no vale. Antes Lupi lo decía después de cada frase («Hace falta un código…») y, con «Hablar sin
+       pulsar», volvía a escuchar y a decirlo una y otra vez. Ahora lo pide una sola vez aquí mismo: lo comprueba, lo
+       guarda y sigue (luego: lo que había que hacer, por ejemplo contestar a lo que el niño ya había dicho). */
+    function pedirCodigo(luego){
+      var habia = !!ficha.codigo, caja = el('form', 'il-pedir'), fila = el('div', 'il-fila'), inp = el('input', 'il-input'),
+          ok = el('button', 'il-boton sec', 'Guardar el código'), nota = el('p', 'il-nota');
+      fase = 'codigo';
+      if (Oido.activo()){ Oido.cancelar(); solaActiva = false; oyendo(false); }
+      caja.appendChild(el('p', '', habia ? 'El código guardado no vale. Una persona mayor puede revisarlo y escribirlo otra vez:'
+                                         : 'Para hablar con Lupi hace falta el código de la charla libre (lo da quien os invitó). Una persona mayor puede escribirlo aquí:'));
+      inp.value = ficha.codigo || ''; inp.maxLength = 60; inp.setAttribute('aria-label', 'Código de la charla libre');
+      ['autocapitalize', 'autocorrect', 'autocomplete'].forEach(function(a){ inp.setAttribute(a, 'off'); });
+      inp.setAttribute('spellcheck', 'false'); inp.setAttribute('enterkeyhint', 'done'); inp.setAttribute('placeholder', 'lupi-…');
+      ok.type = 'submit';
+      fila.appendChild(inp); fila.appendChild(ok); caja.appendChild(fila); caja.appendChild(nota);
+      hilo.appendChild(caja); hilo.scrollTop = hilo.scrollHeight;
+      estado.textContent = 'Falta el código de la charla libre. También se puede poner en ⚙️ (arriba a la derecha).';
+      decir([{ t: 'I need the code.', l: 'en' }, { t: 'Para hablar conmigo hace falta el código. Pídeselo a una persona mayor.', l: 'es' }], 'pensar');
+      caja.addEventListener('submit', function(ev){
+        var c = limpiarCodigo(inp.value);
+        ev.preventDefault();
+        if (!c){ nota.textContent = 'Escribe el código.'; return; }
+        ok.disabled = true; nota.textContent = 'Comprobando…';
+        Cerebro.comprobarCodigo(c).then(function(vale){
+          ok.disabled = false;
+          if (vale === false){ nota.textContent = 'Ese código no vale ✖. Comprueba que está bien escrito.'; return; }
+          if (vale === null){ nota.textContent = 'No he podido comprobarlo. ¿Hay internet? Inténtalo otra vez.'; return; }
+          ficha.codigo = c; Oido.reiniciar();
+          if (caja.parentNode) caja.parentNode.removeChild(caja);
+          if (!guardarFicha()) hilo.appendChild(el('p', 'il-nota', 'Este navegador no guarda los datos de la página, así que la próxima vez habrá que volver a escribir el código.'));
+          if (fase !== 'codigo') return;   /* ha salido de la charla mientras tanto */
+          callar(); fase = 'pregunta';
+          luego();
+        });
+      });
     }
     /* voz: lo que sabe el micrófono si el niño ha hablado (ver Cerebro.preguntar) */
     function pensar(texto, voz){
@@ -2016,7 +2079,10 @@
         });
       }, function(e){
         if (mio !== vivo) return;
-        Lupi.gesto(''); fase = 'pregunta';
+        Lupi.gesto('');
+        /* el código no vale (o falta): se pide una vez y, con él, Lupi contesta a lo que el niño había dicho */
+        if (e && e.estado === 403) return pedirCodigo(function(){ pensar(texto, voz); });
+        fase = 'pregunta';
         estado.textContent = (e && e.mensaje) || 'Lupi no ha podido contestar. Inténtalo otra vez.';
         decir([{ t: 'Sorry!', l: 'en' }, { t: estado.textContent, l: 'es' }], 'pensar');
       });
@@ -2226,6 +2292,8 @@
                   'Página segura: ' + (window.isSecureContext ? 'sí' : 'no'), 'Voz a texto: ' + (SR ? 'sí' : 'no'),
                   'Micrófono del navegador: ' + (navigator.mediaDevices && navigator.mediaDevices.getUserMedia ? 'sí' : 'no'),
                   'Oído que se usa: ' + Oido.estado(),
+                  'Código de la charla libre: ' + (ficha && ficha.codigo ? 'puesto' : 'no puesto'),
+                  'Guarda los datos de la página: ' + (function(){ try { localStorage.setItem('lupi-prueba', '1'); var s = localStorage.getItem('lupi-prueba') === '1'; localStorage.removeItem('lupi-prueba'); return s ? 'sí' : 'no'; } catch (e) { return 'no'; } })(),
                   'Último intento: ' + ultimoMicro];
     $('microDatosTexto').textContent = lineas.join('\n') + '\nPermiso: …';
     try {
@@ -2315,9 +2383,26 @@
     $('apodo').value = ficha ? ficha.apodo : nombreDeLaPortada();
     edadElegida = ficha ? ficha.edad : 0; marcarEdad();
     $('fichaVelo').className = 'il-velo' + (ajustes ? ' lado' : '');
-    if (ajustes){ infoVoces(); estadoMicro(); }
+    if (ajustes){ infoVoces(); estadoMicro(); verCodigo(); }
     $('fichaVelo').hidden = false;
   }
+  /* En Ajustes, al escribir el código se comprueba si vale (así no se descubre luego, en la charla) */
+  var relojCodigo = 0;
+  function verCodigo(){
+    var c = limpiarCodigo($('codigo').value);
+    clearTimeout(relojCodigo);
+    if (!c){ $('codigoEstado').textContent = ''; return; }
+    $('codigoEstado').textContent = 'Comprobando el código…';
+    relojCodigo = setTimeout(function(){
+      Cerebro.comprobarCodigo(c).then(function(v){
+        if (limpiarCodigo($('codigo').value) !== c) return;
+        $('codigoEstado').textContent = v === true ? 'Código correcto ✔' : v === false ? 'Ese código no vale ✖. Comprueba que está bien escrito.'
+                                     : 'No he podido comprobar el código (¿hay internet?).';
+      });
+    }, 500);
+  }
+  $('codigo').addEventListener('input', verCodigo);
+  var avisadoGuardar = false;
   $('fichaForm').addEventListener('submit', function(ev){
     ev.preventDefault();
     if (!edadElegida) return;
@@ -2326,11 +2411,17 @@
                   nivel: ficha && ficha.edad === edadElegida ? ficha.nivel : nivelInicial(edadElegida),
                   creado: ficha && ficha.creado ? ficha.creado : hoy(),
                   charlas: ficha && ficha.charlas ? ficha.charlas : {},
-                  codigo: $('codigo').value.replace(/\s+/g, '').slice(0, 40) };
+                  codigo: limpiarCodigo($('codigo').value) };
     if (ficha && ficha.bilingue === false) nueva.bilingue = false;   /* si el niño quitó el español, se respeta */
     if (ficha && ficha.manosLibres === false) nueva.manosLibres = false;   /* y si quitó «Hablar sin pulsar» */
+    if (!ficha || ficha.codigo !== nueva.codigo) Oido.reiniciar();
     ficha = nueva;
-    guardarFicha();
+    /* si el navegador no deja guardar (datos del sitio bloqueados), se avisa una vez: si no, pediría todo cada vez */
+    if (!guardarFicha() && !avisadoGuardar){
+      avisadoGuardar = true;
+      window.alert('Este navegador no deja que la página guarde datos, así que la próxima vez volverá a pedir el apodo y el código. ' +
+                   'Suele pasar en las ventanas de incógnito o si el navegador borra los datos al cerrarse.');
+    }
     if (!empezado) return empezar();
     $('fichaVelo').hidden = true;
     if (puertaAbierta) abrirPuerta(puertaAbierta, false);
@@ -2372,6 +2463,8 @@
   pintarMenu();
   Voz.cargarIndice();
   if (ficha) $('toca').hidden = false; else abrirFicha(false);
+  /* si el código guardado no vale, el micrófono usa directamente el del navegador (y en la charla libre se pide otro) */
+  if (ficha && ficha.codigo) Cerebro.comprobarCodigo(ficha.codigo).then(function(v){ if (v === false) Oido.sinNube('el código de la charla libre no vale'); });
   /* El tiempo de uso cuenta como en el resto de juegos de Aprende con Lupi */
   if (window.LupiScore) window.LupiScore.startTimer('ingles', function(){ return empezado; });
 })();
