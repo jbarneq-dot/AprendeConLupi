@@ -328,6 +328,7 @@
   .pd-fig svg.iclock{width:110px;}
   .pd-fig svg.cface{width:110px;}
   .pd-scene svg,.pd-fig svg.iscene{width:250px;}
+  .pd-fig svg.g3prot{width:360px;} .chart.sig svg.g3prot{max-width:440px;}
   .pd-chart svg{width:100%; max-width:430px;}
   .pd-clocks{display:flex; flex-wrap:wrap; gap:10px; break-inside:avoid;}
   .pd-clocks figure{margin:0; width:118px; display:flex; flex-direction:column; align-items:center; gap:2px;}
@@ -937,6 +938,244 @@
       return num('Se construyó ' + what[0] + ' en el año ' + a + ' y ' + what[1] + ' en el año ' + b + '. ¿Cuántos años más tiene ' + what[0] + '?', b - a, 'Se resta: ' + b + ' − ' + a + ' = ' + (b - a) + ' años.', { max: 4 }); }
   ];
 
+
+  /* ================= Tema 3: rectas, segmentos, ángulos, simetría y gráficos ================= */
+  var G3C = { k: '#1E2433', r: '#E0453A', b: '#2A6FDB', g: '#22A05A', y: '#E39B00', p: '#8A4FD8', o: '#F07A1A', gr: '#8A96A8' };
+  function g3R(x){ return Math.round(x * 10) / 10; }
+  function g3Svg(w, h, body, label, cls){ return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="' + (cls || 'iscene') + '" role="img" aria-label="' + (label || 'Dibujo') + '">' + body + '</svg>'; }
+  function g3Ln(x1, y1, x2, y2, c, sw, extra){ return '<line x1="' + g3R(x1) + '" y1="' + g3R(y1) + '" x2="' + g3R(x2) + '" y2="' + g3R(y2) + '" stroke="' + c + '" stroke-width="' + (sw || 5) + '" stroke-linecap="round"' + (extra || '') + '/>'; }
+  function g3Dot(x, y, c, r){ return '<circle cx="' + g3R(x) + '" cy="' + g3R(y) + '" r="' + (r || 5) + '" fill="' + (c || G3C.k) + '"/>'; }
+  function g3Tx(x, y, t, size, c, anchor, w){ return '<text x="' + g3R(x) + '" y="' + g3R(y) + '" font-size="' + (size || 16) + '" font-weight="' + (w || 800) + '" fill="' + (c || G3C.k) + '" text-anchor="' + (anchor || 'middle') + '" font-family="Nunito, Arial, sans-serif">' + t + '</text>'; }
+  function g3Rad(d){ return d * Math.PI / 180; }
+  /* una recta que pasa por (cx, cy) con un ángulo, recortada a la caja */
+  function g3Line(cx, cy, deg, c, len){ var a = g3Rad(deg), L = len || 120, dx = Math.cos(a) * L, dy = -Math.sin(a) * L; return g3Ln(cx - dx, cy - dy, cx + dx, cy + dy, c, 5); }
+  /* dos rectas: 'par' (paralelas), 'sec' (secantes) o 'perp' (perpendiculares) */
+  function g3Pair(kind, w, h, ox){
+    ox = ox || 0; w = w || 260; h = h || 170;
+    var cx = ox + w / 2, cy = h / 2, a = ri(-6, 6) * 5, s = '';
+    if (kind === 'par'){ var n = g3Rad(a + 90), d = 30; s += g3Line(cx - Math.cos(n) * d, cy + Math.sin(n) * d, a, G3C.r, w * .42) + g3Line(cx + Math.cos(n) * d, cy - Math.sin(n) * d, a, G3C.b, w * .42); }
+    else { var b = kind === 'perp' ? a + 90 : a + pick([40, 50, 60, 120, 130, 140]); s += g3Line(cx, cy, a, G3C.r, w * .42) + g3Line(cx, cy, b, G3C.b, w * .4) + g3Dot(cx, cy, G3C.k, 5);
+      if (kind === 'perp'){ var u = g3Rad(a), v = g3Rad(b), q = 13; s += '<path d="M' + g3R(cx + Math.cos(u) * q) + ' ' + g3R(cy - Math.sin(u) * q) + ' L' + g3R(cx + Math.cos(u) * q + Math.cos(v) * q) + ' ' + g3R(cy - Math.sin(u) * q - Math.sin(v) * q) + ' L' + g3R(cx + Math.cos(v) * q) + ' ' + g3R(cy - Math.sin(v) * q) + '" fill="none" stroke="' + G3C.k + '" stroke-width="2.5"/>'; } }
+    return s;
+  }
+  function g3PairSvg(kind){ return g3Svg(260, 170, g3Pair(kind), 'Dos rectas, una roja y una azul'); }
+  /* figura cerrada hecha con segmentos: n lados (3 a 8) o estrella de 5 puntas (10 segmentos) */
+  function g3Poly(n, star){
+    var cx = 110, cy = 92, R = 72, pts = [], k = star ? 10 : n;
+    for (var i = 0; i < k; i++){ var a = -Math.PI / 2 + i * 2 * Math.PI / k, r = star && i % 2 ? R * .42 : R; pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]); }
+    var d = pts.map(function(p, i){ return (i ? 'L' : 'M') + g3R(p[0]) + ' ' + g3R(p[1]); }).join(' ') + ' Z';
+    return g3Svg(220, 180, '<path d="' + d + '" fill="#FFF6D6" stroke="' + G3C.b + '" stroke-width="4" stroke-linejoin="round"/>' + pts.map(function(p){ return g3Dot(p[0], p[1], G3C.r, 4.5); }).join(''), 'Figura hecha con segmentos');
+  }
+  /* recorrido de autobús con k segmentos (las paradas son los puntos) */
+  var G3BUS = [['roja', G3C.r], ['azul', G3C.b], ['verde', G3C.g], ['naranja', G3C.o], ['morada', G3C.p]];
+  function g3Route(k, col){
+    var step = 40, w = 40 + k * step, y = ri(30, 140), pts = [[20, y]];
+    for (var i = 1; i <= k; i++){ var ny; do { ny = ri(25, 145); } while (Math.abs(ny - y) < 28); y = ny; pts.push([20 + i * step, y]); }
+    var d = pts.map(function(p, i){ return (i ? 'L' : 'M') + p[0] + ' ' + p[1]; }).join(' ');
+    return g3Svg(w, 170, '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>' + pts.map(function(p){ return '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="7" fill="#FFFFFF" stroke="' + G3C.k + '" stroke-width="3"/>'; }).join(''), 'Recorrido de autobús');
+  }
+  /* puntos A, B, C… sobre una recta */
+  function g3Pts(n){
+    var s = g3Ln(14, 70, 286, 70, G3C.gr, 3), L = 'ABCDE', xs = [];
+    for (var i = 0; i < n; i++) xs.push(40 + i * (220 / (n - 1)) + (i && i < n - 1 ? ri(-15, 15) : 0));
+    xs.forEach(function(x, i){ s += g3Dot(x, 70, G3C.r, 6) + g3Tx(x, 102, L[i], 20); });
+    return g3Svg(300, 115, s, 'Puntos sobre una recta');
+  }
+  /* un ángulo de «deg» grados; rot = dirección del primer lado */
+  function g3AngBody(deg, rot, vx, vy, L, col, labels){
+    var a1 = g3Rad(rot), a2 = g3Rad(rot + deg), x1 = vx + Math.cos(a1) * L, y1 = vy - Math.sin(a1) * L, x2 = vx + Math.cos(a2) * L, y2 = vy - Math.sin(a2) * L, r = 26, s = '';
+    if (deg === 90){ var q = 15; s += '<path d="M' + g3R(vx + Math.cos(a1) * q) + ' ' + g3R(vy - Math.sin(a1) * q) + ' L' + g3R(vx + Math.cos(a1) * q + Math.cos(a2) * q) + ' ' + g3R(vy - Math.sin(a1) * q - Math.sin(a2) * q) + ' L' + g3R(vx + Math.cos(a2) * q) + ' ' + g3R(vy - Math.sin(a2) * q) + ' Z" fill="#FFE08A" stroke="' + G3C.k + '" stroke-width="2"/>'; }
+    else s += '<path d="M' + vx + ' ' + vy + ' L' + g3R(vx + Math.cos(a1) * r) + ' ' + g3R(vy - Math.sin(a1) * r) + ' A' + r + ' ' + r + ' 0 ' + (deg > 180 ? 1 : 0) + ' 0 ' + g3R(vx + Math.cos(a2) * r) + ' ' + g3R(vy - Math.sin(a2) * r) + ' Z" fill="#FFE08A" stroke="' + G3C.k + '" stroke-width="2"/>';
+    s += g3Ln(vx, vy, x1, y1, col || G3C.b, 5) + g3Ln(vx, vy, x2, y2, col || G3C.b, 5) + g3Dot(vx, vy, G3C.r, 6);
+    if (labels){ s += g3Tx(vx, vy + 24, 'vértice', 14, G3C.r) + g3Tx(x1 + 4, y1 - 8, 'lado', 14, G3C.b) + g3Tx(x2 - 4, y2 - 8, 'lado', 14, G3C.b); }
+    return s;
+  }
+  function g3AngSvg(deg, labels){ var rot = ri(0, Math.floor((180 - deg) / 5)) * 5; return g3Svg(240, 170, g3AngBody(deg, rot, 120, 145, 100, null, labels), 'Un ángulo'); }
+  /* transportador con un ángulo de «deg» grados: un lado en el 0 */
+  function g3Prot(deg, w){
+    var cx = 160, cy = 160, R = 135, s = '<path d="M' + (cx - R) + ' ' + cy + ' A' + R + ' ' + R + ' 0 0 1 ' + (cx + R) + ' ' + cy + ' Z" fill="#E6F1FF" stroke="' + G3C.b + '" stroke-width="3"/>';
+    for (var d = 0; d <= 180; d += 5){ var a = g3Rad(d), big = d % 10 === 0, r0 = big ? R - 14 : R - 8; s += g3Ln(cx + Math.cos(a) * r0, cy - Math.sin(a) * r0, cx + Math.cos(a) * R, cy - Math.sin(a) * R, G3C.b, big ? 2 : 1.2);
+      if (big) s += g3Tx(cx + Math.cos(a) * (R - 27), cy - Math.sin(a) * (R - 27) + 4, d, 11.5, G3C.k, 'middle', 800); }
+    var b = g3Rad(deg);
+    s += g3Ln(cx, cy, cx + R + 10, cy, G3C.r, 4) + g3Ln(cx, cy, cx + Math.cos(b) * (R + 10), cy - Math.sin(b) * (R + 10), G3C.r, 4) + g3Dot(cx, cy, G3C.k, 5);
+    return g3Svg(320, 176, s, 'Transportador midiendo un ángulo', 'iscene g3prot');
+  }
+  /* pizza con una porción marcada de «deg» grados */
+  function g3Pizza(deg){
+    var cx = 110, cy = 95, R = 78, rot = ri(0, 359), s = '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#F6C76B" stroke="#C98A2B" stroke-width="7"/>';
+    [[-30, -20], [25, -35], [-40, 30], [30, 35], [0, 10], [50, 0], [-10, -50], [-55, -5]].forEach(function(p){ s += '<circle cx="' + (cx + p[0]) + '" cy="' + (cy + p[1]) + '" r="8" fill="#D94A3A"/>'; });
+    var a1 = g3Rad(rot), a2 = g3Rad(rot + deg);
+    s += '<path d="M' + cx + ' ' + cy + ' L' + g3R(cx + Math.cos(a1) * R) + ' ' + g3R(cy - Math.sin(a1) * R) + ' A' + R + ' ' + R + ' 0 ' + (deg > 180 ? 1 : 0) + ' 0 ' + g3R(cx + Math.cos(a2) * R) + ' ' + g3R(cy - Math.sin(a2) * R) + ' Z" fill="#7FB4FF" fill-opacity=".55" stroke="' + G3C.k + '" stroke-width="4" stroke-linejoin="round"/>';
+    return g3Svg(220, 190, s, 'Pizza con una porción marcada');
+  }
+  /* figuras para la simetría (en una caja de 100 × 100, eje vertical en x = 50) */
+  var G3SIM = { casa: [[20,50],[50,18],[80,50],[80,92],[20,92]], flecha: [[50,8],[86,44],[64,44],[64,92],[36,92],[36,44],[14,44]], arbol: [[50,6],[78,38],[62,38],[86,70],[56,70],[56,94],[44,94],[44,70],[14,70],[38,38],[22,38]], vaso: [[18,12],[82,12],[64,92],[36,92]], corazon: [[50,92],[14,52],[14,26],[32,12],[50,26],[68,12],[86,26],[86,52]] };
+  var G3ASIM = { bota: [[28,8],[54,8],[54,60],[88,62],[88,92],[28,92]], bandera: [[30,8],[82,24],[38,42],[38,94],[28,94],[28,8]], ele: [[24,8],[46,8],[46,70],[84,70],[84,92],[24,92]], rayo: [[56,6],[24,56],[48,56],[36,94],[80,40],[56,40],[70,6]] };
+  function g3SimSvg(name, axis){
+    var pts = G3SIM[name] || G3ASIM[name], ox = 30, oy = 6, d = pts.map(function(p, i){ return (i ? 'L' : 'M') + (p[0] + ox) + ' ' + (p[1] + oy); }).join(' ') + ' Z', s = '<path d="' + d + '" fill="#B8E3B0" stroke="' + G3C.g + '" stroke-width="3" stroke-linejoin="round"/>';
+    s += axis === 'h' ? g3Ln(ox - 18, oy + 52, ox + 118, oy + 52, G3C.r, 3.5, ' stroke-dasharray="8 6"') : g3Ln(ox + 50, oy - 4, ox + 50, oy + 104, G3C.r, 3.5, ' stroke-dasharray="8 6"');
+    return g3Svg(160, 112, s, 'Figura con una línea roja discontinua');
+  }
+  /* traslación en una cuadrícula: la figura se mueve dx cuadritos a la derecha */
+  var G3TR = [[[0,2],[1,0],[2,2]], [[0,0],[2,0],[2,2],[0,2]], [[0,0],[1,0],[1,2],[2,2],[2,3],[0,3]], [[0,0],[2,1],[0,2]], [[1,0],[2,1],[1,2],[0,1]]];
+  function g3TrSvg(dx, shp){
+    var c = 22, cols = 11, rows = 5, x0 = 8, y0 = 8, s = '', sh = shp || pick(G3TR), sx = ri(0, cols - dx - 3), sy = ri(0, 1);
+    for (var i = 0; i <= cols; i++) s += g3Ln(x0 + i * c, y0, x0 + i * c, y0 + rows * c, '#C9D3E0', 1.2);
+    for (var j = 0; j <= rows; j++) s += g3Ln(x0, y0 + j * c, x0 + cols * c, y0 + j * c, '#C9D3E0', 1.2);
+    function poly(off, col, dash){ return '<path d="' + sh.map(function(p, i){ return (i ? 'L' : 'M') + (x0 + (sx + off + p[0]) * c) + ' ' + (y0 + (sy + 1 + p[1]) * c); }).join(' ') + ' Z" fill="' + col + '" fill-opacity="' + (dash ? .35 : .8) + '" stroke="' + G3C.k + '" stroke-width="2.5"' + (dash ? ' stroke-dasharray="6 4"' : '') + '/>'; }
+    s += poly(0, G3C.b) + poly(dx, G3C.o, true);
+    return g3Svg(cols * c + 16, rows * c + 16, s, 'Figura que se mueve en una cuadrícula');
+  }
+  /* gráfico lineal sencillo */
+  function g3LineChart(c){
+    var W = 320, H = 200, l = 40, r = 12, t = 26, b = 34, n = c.v.length, max = c.max, step = c.step, s = g3Tx(W / 2, 16, c.title, 13, G3C.k);
+    var X = function(i){ return l + i * (W - l - r) / (n - 1); }, Y = function(v){ return H - b - v * (H - t - b) / max; };
+    for (var v = 0; v <= max; v += step){ s += g3Ln(l, Y(v), W - r, Y(v), '#D5DDE8', 1) + g3Tx(l - 6, Y(v) + 4, v, 11, G3C.k, 'end', 700); }
+    c.x.forEach(function(x, i){ s += g3Tx(X(i), H - b + 18, x, 11, G3C.k, 'middle', 700); });
+    s += '<path d="' + c.v.map(function(v, i){ return (i ? 'L' : 'M') + g3R(X(i)) + ' ' + g3R(Y(v)); }).join(' ') + '" fill="none" stroke="' + G3C.r + '" stroke-width="3.5" stroke-linejoin="round"/>';
+    c.v.forEach(function(v, i){ s += g3Dot(X(i), Y(v), G3C.r, 5); });
+    s += g3Tx(8, t - 6, c.unit, 11, G3C.gr, 'start', 700);
+    return g3Svg(W, H, s, 'Gráfico lineal: ' + c.title);
+  }
+  function g3Perro(){ var v = [3], m = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun']; for (var i = 1; i < 6; i++) v.push(v[i - 1] + ri(1, 3)); return { title: 'Peso de Toby, mi cachorro', unit: 'kg', x: m, v: v, max: 20, step: 4, what: 'kilos pesaba Toby', when: m.map(function(x){ return { Ene: 'enero', Feb: 'febrero', Mar: 'marzo', Abr: 'abril', May: 'mayo', Jun: 'junio' }[x]; }) }; }
+  function g3Lago(){ var v = [], x = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6']; var a = ri(6, 12); for (var i = 0; i < 6; i++){ v.push(a); a = Math.min(19, Math.max(2, a + pick([-3, -2, -1, 1, 2, 3, 4]))); } return { title: 'Profundidad del lago (metros)', unit: 'm', x: x, v: v, max: 20, step: 4, what: 'metros de profundidad tenía el lago', when: ['la semana 1', 'la semana 2', 'la semana 3', 'la semana 4', 'la semana 5', 'la semana 6'] }; }
+  /* dibujos para el plan de estudio: cfigStudy('geo-…') */
+  function g3Fig(key){ var f = g3Fig0(key); return f.replace(/^<svg viewBox="0 0 (\d+) (\d+)" class="[^"]*"/, '<svg viewBox="0 0 $1 $2" width="$1" class="g3fig"'); }
+  function g3Fig0(key){
+    if (key === 'rectas'){ var s = ''; [['par', 'Paralelas'], ['sec', 'Secantes'], ['perp', 'Perpendiculares']].forEach(function(k, i){ var o = i * 170; s += (k[0] === 'par' ? g3Ln(o + 25, 50, o + 145, 30, G3C.r, 5) + g3Ln(o + 25, 95, o + 145, 75, G3C.b, 5) : k[0] === 'sec' ? g3Ln(o + 25, 40, o + 145, 100, G3C.r, 5) + g3Ln(o + 25, 105, o + 145, 30, G3C.b, 5) + g3Dot(o + 85, 70, G3C.k, 5) : g3Ln(o + 25, 70, o + 145, 70, G3C.r, 5) + g3Ln(o + 85, 15, o + 85, 125, G3C.b, 5) + '<path d="M' + (o + 85) + ' 56 H' + (o + 99) + ' V70" fill="none" stroke="' + G3C.k + '" stroke-width="2.5"/>') + g3Tx(o + 85, 148, k[1], 15); }); return g3Svg(510, 160, s, 'Rectas paralelas, secantes y perpendiculares'); }
+    if (key === 'segmento') return g3Svg(320, 120, g3Ln(10, 60, 310, 60, G3C.gr, 3) + g3Ln(80, 60, 240, 60, G3C.r, 7) + g3Dot(80, 60, G3C.k, 7) + g3Dot(240, 60, G3C.k, 7) + g3Tx(80, 40, 'A', 20) + g3Tx(240, 40, 'B', 20) + g3Tx(80, 92, 'extremo', 13, G3C.k, 'middle', 700) + g3Tx(240, 92, 'extremo', 13, G3C.k, 'middle', 700) + g3Tx(160, 112, 'segmento AB', 15, G3C.r), 'Segmento AB y sus extremos');
+    if (key === 'angulo') return g3Svg(260, 180, g3AngBody(55, 15, 70, 150, 118, null, true), 'Ángulo con su vértice y sus dos lados');
+    if (key === 'tipos'){ var t = ''; [[45, 'Agudo', 'menos de 90°'], [90, 'Recto', '90°'], [130, 'Obtuso', 'más de 90°']].forEach(function(k, i){ var o = i * 170; t += g3AngBody(k[0], k[0] === 130 ? 25 : 0, o + (k[0] === 130 ? 85 : 45), 120, 80) + g3Tx(o + 85, 148, k[1], 16) + g3Tx(o + 85, 168, k[2], 12, G3C.gr, 'middle', 700); }); return g3Svg(510, 176, t, 'Ángulo agudo, recto y obtuso'); }
+    if (key === 'transp') return g3Prot(80);
+    if (key === 'simetria') return g3Svg(450, 128, g3SimSvg('casa').replace(/^<svg[^>]*>|<\/svg>$/g, '') + '<g transform="translate(186 2)">' + g3TrSvg(4, G3TR[0]).replace(/^<svg[^>]*>|<\/svg>$/g, '') + '</g>', 'Eje de simetría y traslación');
+    if (key === 'grafico') return g3LineChart({ title: 'Peso de Toby, mi cachorro', unit: 'kg', x: ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun'], v: [3, 5, 8, 10, 13, 14], max: 20, step: 4 });
+    return '';
+  }
+
+  /* ---- banco del tema 3 (lo usan la práctica y el MODO EXAMEN) ---- */
+  var G3P_PAR = ['Las vías del tren son como dos amigas que caminan siempre a la misma distancia: nunca se tocan.', 'Dos rectas son paralelas si nunca se cortan: no tienen ningún punto en común. Son secantes si se cortan en un punto.', 'Las rayas de tu cuaderno son paralelas. Las dos hojas de unas tijeras abiertas son secantes: se cruzan en un punto.'];
+  var G3P_SEG = ['Una recta es como un camino que no se acaba nunca. Un segmento es el trocito de camino que hay entre dos casas.', 'Un segmento es la parte de una recta que está entre dos puntos. Esos dos puntos se llaman extremos y le dan nombre: el segmento AB va de A a B.', 'Cada lado de un triángulo es un segmento: el triángulo está hecho con 3 segmentos.'];
+  var G3P_ANG = ['Abre un libro poco a poco: las tapas forman un ángulo que se hace más grande cuanto más lo abres.', 'Un ángulo tiene un vértice, el punto donde se juntan, y dos lados. Si es como la esquina de un folio, es recto. Si es más cerrado, es agudo. Si es más abierto, es obtuso.', 'Las agujas de un reloj a las 3 en punto forman un ángulo recto. A la 1 en punto forman uno agudo.'];
+  var G3P_MED = ['Igual que la regla mide lo largo que es algo, el transportador mide lo abierto que está un ángulo.', 'Los ángulos se miden en grados (°) con el transportador. Pon el vértice en el centro y un lado en el 0. El otro lado te dice cuántos grados mide.', 'Si el otro lado llega al 30, el ángulo mide 30°. Un ángulo recto mide siempre 90°.'];
+  function g3Seg2(n){ var L = 'ABCD'.slice(0, n), o = []; for (var i = 0; i < n; i++) for (var j = i + 1; j < n; j++) o.push(L[i] + L[j]); return o; }
+  var G3VIDA = [['Las vías del tren', 'Paralelas'], ['Las rayas de una hoja de cuaderno', 'Paralelas'], ['Las cuerdas de una guitarra', 'Paralelas'], ['Los escalones de una escalera de mano', 'Paralelas'],
+    ['Las dos hojas de unas tijeras abiertas', 'Secantes'], ['Dos calles que se cruzan', 'Secantes'], ['Las patas de una letra X', 'Secantes'], ['Las agujas de un reloj', 'Secantes']];
+  var T3B = [
+    /* ---- 1. Rectas ---- */
+    { k: 'rec-def', s: 's1', t: function(){ return { q: '¿Cómo es una recta?', a: 'No tiene principio ni fin', w: ['Tiene dos extremos', 'Es una línea curva', 'Empieza en un punto y acaba en otro'], why: 'Una recta es una línea que no tiene principio ni fin: sigue y sigue por los dos lados.' }; },
+      p: ['Una recta es como un camino que va recto y no se acaba nunca, ni por delante ni por detrás.', 'Por eso, cuando dibujamos una recta solo dibujamos un trocito: ella sigue y sigue por los dos lados.', 'El borde de la regla es recto, pero la regla se acaba. La recta, en cambio, no se acaba nunca.'] },
+    { k: 'rec-par', s: 's1', t: function(){ return { q: '¿Cómo se llaman dos rectas que nunca se cortan?', a: 'Paralelas', w: ['Secantes', 'Segmentos', 'Perpendiculares'], why: 'Las rectas paralelas nunca se cortan, por mucho que las alarguemos.' }; }, p: G3P_PAR },
+    { k: 'rec-sec', s: 's1', t: function(){ return { q: '¿Cómo se llaman dos rectas que se cortan en un punto?', a: 'Secantes', w: ['Paralelas', 'Segmentos', 'Extremos'], why: 'Las rectas secantes se cortan en un punto.' }; }, p: G3P_PAR },
+    { k: 'rec-puntos', s: 's1', t: function(){ var par = Math.random() < .5;
+      return par ? { q: '¿Cuántos puntos en común tienen dos rectas paralelas?', a: 'Ninguno', w: ['Uno', 'Dos', 'Muchos'], why: 'Las paralelas nunca se cortan, así que no tienen ningún punto en común.' }
+        : { q: '¿En cuántos puntos se cortan dos rectas secantes?', a: 'En un punto', w: ['En ninguno', 'En dos puntos', 'En tres puntos'], why: 'Dos rectas secantes se cortan en un solo punto.' }; }, p: G3P_PAR },
+    { k: 'rec-ver', s: 's1', t: function(){ var k = pick(['par', 'par', 'sec', 'sec', 'perp']);
+      return { q: 'Mira las dos rectas. ¿Cómo son?', a: k === 'par' ? 'Paralelas' : 'Secantes', w: ['Paralelas', 'Secantes', 'Segmentos'], svg: g3PairSvg(k), why: k === 'par' ? 'No se cortan: van siempre a la misma distancia. Son paralelas.' : 'Se cortan en un punto: son secantes.' + (k === 'perp' ? ' Como forman ángulos rectos, además son perpendiculares.' : '') }; },
+      p: ['Imagina que las rectas son dos caminos. Pregúntate: ¿se cruzan en algún sitio?', 'Si se cruzan en un punto, son secantes. Si van siempre a la misma distancia y no se cruzan nunca, son paralelas.', 'Las líneas de una cebra en la carretera son paralelas. Una X está hecha con dos rectas secantes.'] },
+    { k: 'rec-vida', s: 's1', t: function(){ var it = pick(G3VIDA);
+      return { q: '¿Cómo son estas líneas: «' + it[0].toLowerCase() + '»?', a: it[1], w: ['Paralelas', 'Secantes'], why: it[1] === 'Paralelas' ? 'Van siempre a la misma distancia y no se tocan: son paralelas.' : 'Se cruzan en un punto: son secantes.' }; },
+      p: ['Mira a tu alrededor: hay rectas paralelas y secantes por todas partes.', 'Piensa si esas líneas se juntan en algún punto (secantes) o si van siempre separadas a la misma distancia (paralelas).', 'Los lados de arriba y de abajo de una puerta son paralelos. Los dos palos de una letra V se cortan: son secantes.'] },
+    /* ---- 2. Segmentos ---- */
+    { k: 'seg-def', s: 's2', t: function(){ return { q: '¿Qué es un segmento?', a: 'La parte de una recta entre dos puntos', w: ['Una recta que no se acaba nunca', 'Dos rectas que se cortan', 'El punto donde se cortan dos rectas'], long: true, why: 'Un segmento es la parte de una recta que está entre dos puntos.' }; }, p: G3P_SEG },
+    { k: 'seg-ext', s: 's2', t: function(){ return { q: '¿Cómo se llaman los dos puntos que limitan un segmento?', a: 'Extremos', w: ['Vértices', 'Lados', 'Rectas'], why: 'Los dos puntos donde empieza y acaba un segmento son sus extremos.' }; }, p: G3P_SEG },
+    { k: 'seg-nombre', s: 's2', t: function(){ var L = shuffle('ABCDEFMNPR'.split('')).slice(0, 2);
+      return { q: 'Un segmento empieza en el punto ' + L[0] + ' y acaba en el punto ' + L[1] + '. ¿Cómo se llama?', a: 'Segmento ' + L[0] + L[1], w: ['Segmento ' + L[0], 'Recta ' + L[0] + L[1], 'Segmento ' + L[0] + L[0]], why: 'Un segmento se nombra con las letras de sus dos extremos: ' + L[0] + L[1] + '.' }; },
+      p: ['Es como el nombre de una carretera que une dos pueblos: lleva el nombre de los dos.', 'Un segmento se nombra con las dos letras de sus extremos, una detrás de otra.', 'El segmento que va de M a N se llama MN.'] },
+    { k: 'seg-fig', s: 's2', t: function(){ var star = Math.random() < .25, n = star ? 10 : ri(3, 8);
+      return { q: '¿Cuántos segmentos forman esta figura?', n: n, max: 2, svg: g3Poly(n, star), why: 'Cuenta cada lado de punto a punto: hay ' + n + ' segmentos.' + (star ? ' Cada pico de la estrella tiene 2 segmentos: 5 × 2 = 10.' : '') }; },
+      p: ['Es como contar los palitos que necesitas para hacer la figura con plastilina.', 'Cada lado que va de un punto a otro es un segmento. Pon el dedo en un punto y ve contando lado a lado hasta volver al principio.', 'Un cuadrado tiene 4 segmentos y un triángulo tiene 3.'] },
+    { k: 'seg-bus', s: 's2', t: function(){ var k = ri(4, 8), c = pick(G3BUS);
+      return { q: 'Este es el recorrido de la línea ' + c[0] + ' de autobús. Cada tramo entre dos paradas es un segmento. ¿Cuántos segmentos tiene?', n: k, max: 2, svg: g3Route(k, c[1]), why: 'Hay ' + (k + 1) + ' paradas y ' + k + ' tramos entre ellas: ' + k + ' segmentos.' }; },
+      p: ['Imagina que vas en el autobús y cuentas cada vez que va de una parada a la siguiente.', 'Cada tramo recto entre dos paradas es un segmento. Cuenta los tramos, no las paradas: siempre hay un tramo menos que paradas.', 'Si un recorrido tiene 4 paradas, tiene 3 segmentos.'] },
+    { k: 'seg-3pts', s: 's2', t: function(){ var n = Math.random() < .75 ? 3 : 4, segs = g3Seg2(n);
+      return { q: 'En la recta hay ' + n + ' puntos. ¿Cuántos segmentos distintos hay con extremos en esos puntos?', n: segs.length, max: 2, svg: g3Pts(n), why: 'Son ' + segs.join(', ') + ': ' + segs.length + ' segmentos.' }; },
+      p: ['Es como hacer parejas de amigos: cada pareja de puntos forma un segmento.', 'Une cada punto con todos los demás, sin repetir parejas. AB y BA son el mismo segmento.', 'Con 2 puntos, A y B, solo hay un segmento: AB.'] },
+    /* ---- 3. Ángulos ---- */
+    { k: 'ang-def', s: 's3', t: function(){ return { q: '¿Cuántos ángulos forman dos rectas secantes?', a: '4', w: ['2', '1', '3'], why: 'Al cortarse, dos rectas secantes forman 4 ángulos, uno en cada hueco.' }; },
+      p: ['Piensa en una X: entre sus palos hay huecos, uno arriba, otro abajo y dos a los lados.', 'Cuando dos rectas se cortan, alrededor del punto de corte se forman varios ángulos. Cuenta los huecos que hay entre ellas.', 'Dos calles que se cruzan forman esquinas: cada esquina es un ángulo.'] },
+    { k: 'ang-vert', s: 's3', t: function(){ var v = Math.random() < .5;
+      return v ? { q: '¿Cómo se llama el punto donde se juntan los dos lados de un ángulo?', a: 'Vértice', w: ['Extremo', 'Lado', 'Segmento'], svg: g3AngSvg(ri(4, 12) * 10), why: 'El punto donde se juntan los lados es el vértice.' }
+        : { q: '¿Cuántos lados tiene un ángulo?', a: '2', w: ['1', '3', '4'], svg: g3AngSvg(ri(4, 12) * 10), why: 'Un ángulo tiene 2 lados y un vértice.' }; }, p: G3P_ANG },
+    { k: 'ang-tipo', s: 's3', t: function(){ var k = pick(['a', 'r', 'o']), deg = k === 'r' ? 90 : k === 'a' ? ri(4, 13) * 5 : ri(22, 32) * 5, a = { a: 'Agudo', r: 'Recto', o: 'Obtuso' }[k];
+      return { q: '¿Qué tipo de ángulo es?', a: a, w: ['Agudo', 'Recto', 'Obtuso'], svg: g3AngSvg(deg), why: k === 'r' ? 'Es como la esquina de un folio: recto.' : k === 'a' ? 'Es más cerrado que la esquina de un folio: agudo.' : 'Es más abierto que la esquina de un folio: obtuso.' }; },
+      p: ['Usa la esquina de un folio (o la escuadra) como medidor de ángulos.', 'Pon la esquina del folio en el vértice. Si coincide justo, el ángulo es recto. Si el ángulo es más cerrado, es agudo. Si es más abierto, es obtuso.', 'La V de «victoria» con los dedos es un ángulo agudo. Una puerta abierta del todo forma uno obtuso con la pared.'] },
+    { k: 'ang-def-tipos', s: 's3', t: function(){ var k = pick(['a', 'o', 'r']);
+      return k === 'a' ? { q: '¿Cómo es un ángulo agudo?', a: 'Menor que un ángulo recto', w: ['Mayor que un ángulo recto', 'Igual que un ángulo recto'], long: true, why: 'El ángulo agudo es más cerrado, menor que el recto.' }
+        : k === 'o' ? { q: '¿Cómo es un ángulo obtuso?', a: 'Mayor que un ángulo recto', w: ['Menor que un ángulo recto', 'Igual que un ángulo recto'], long: true, why: 'El ángulo obtuso es más abierto, mayor que el recto.' }
+        : { q: '¿Qué ángulo es como la esquina de un folio?', a: 'Recto', w: ['Agudo', 'Obtuso'], why: 'La esquina de un folio es un ángulo recto.' }; }, p: G3P_ANG },
+    { k: 'ang-perp', s: 's3', t: function(){ return { q: '¿Cómo se llaman dos rectas secantes que forman 4 ángulos rectos?', a: 'Perpendiculares', w: ['Paralelas', 'Segmentos', 'Obtusas'], svg: g3PairSvg('perp'), why: 'Si dos rectas secantes forman 4 ángulos rectos, son perpendiculares.' }; },
+      p: ['Mira una cruz como la de un signo +: sus dos palos se cortan formando cuatro esquinas iguales.', 'Las rectas perpendiculares son secantes especiales: al cortarse forman 4 ángulos rectos, todos iguales.', 'Las líneas de un tablero de ajedrez son perpendiculares.'] },
+    { k: 'ang-pizza', s: 's3', t: function(){ var k = pick(['a', 'r', 'o']), deg = k === 'r' ? 90 : k === 'a' ? pick([30, 40, 45, 60]) : pick([120, 135, 150]), a = { a: 'Agudo', r: 'Recto', o: 'Obtuso' }[k];
+      return { q: 'Mira la porción de pizza marcada en azul. ¿Qué ángulo forma en el centro?', a: a, w: ['Agudo', 'Recto', 'Obtuso'], svg: g3Pizza(deg), why: k === 'r' ? 'Es un cuarto de pizza: forma un ángulo recto.' : k === 'a' ? 'Es una porción estrecha, más pequeña que un cuarto: ángulo agudo.' : 'Es una porción grande, más que un cuarto: ángulo obtuso.' }; },
+      p: ['Cuando cortas una pizza, cada porción tiene una punta en el centro: esa punta es un ángulo.', 'Si la porción es justo un cuarto de pizza, su ángulo es recto. Si es más estrecha, es agudo. Si es más ancha, es obtuso.', 'Si partes una pizza en 8 trozos iguales, cada trozo es estrecho: su ángulo es agudo.'] },
+    { k: 'ang-comp', s: 's3', t: function(){ var a = ri(5, 15) * 10, b; do { b = ri(5, 15) * 10; } while (Math.abs(a - b) < 30);
+      var s = g3Svg(400, 170, g3AngBody(a, 0, 40, 145, 95, G3C.r) + g3Tx(100, 165, 'rojo', 14, G3C.r) + g3AngBody(b, 0, 240, 145, 95, G3C.b) + g3Tx(300, 165, 'azul', 14, G3C.b), 'Dos ángulos');
+      return { q: '¿Qué ángulo es mayor?', a: a > b ? 'El rojo' : 'El azul', w: ['El rojo', 'El azul', 'Son iguales'], svg: s, why: 'Es mayor el que está más abierto: el ' + (a > b ? 'rojo' : 'azul') + '.' }; },
+      p: ['Para saber qué ángulo es mayor, no mires lo largos que son los lados: mira lo abiertos que están.', 'Puedes calcarlo en un papel y ponerlo encima del otro, con los vértices juntos y un lado encima del otro.', 'Un abanico muy abierto forma un ángulo mayor que uno casi cerrado.'] },
+    /* ---- 4. Medir ángulos ---- */
+    { k: 'med-inst', s: 's4', t: function(){ return { q: '¿Con qué instrumento se miden los ángulos?', a: 'Con el transportador', w: ['Con el transformador', 'Con la regla', 'Con el compás'], why: 'Los ángulos se miden con el transportador. ¡Ojo, transportador, no «transformador»!' }; }, p: G3P_MED },
+    { k: 'med-unidad', s: 's4', t: function(){ return { q: '¿En qué se miden los ángulos?', a: 'En grados', w: ['En metros', 'En kilos', 'En litros'], why: 'Los ángulos se miden en grados. Se escribe con un circulito: 40°.' }; }, p: G3P_MED },
+    { k: 'med-recto', s: 's4', t: function(){ return { q: '¿Cuántos grados mide un ángulo recto?', n: 90, max: 3, why: 'Un ángulo recto mide 90°.' }; },
+      p: ['La esquina de un folio siempre mide lo mismo.', 'Todos los ángulos rectos miden lo mismo. Los agudos miden menos y los obtusos miden más.', 'Un ángulo de 60° es agudo porque mide menos que un recto.'] },
+    { k: 'med-colocar', s: 's4', t: function(){ return { q: '¿Cómo se coloca el transportador para medir un ángulo?', a: 'El vértice en el centro y un lado en el 0', w: ['El vértice en el 0 y un lado en el centro', 'Un lado en el 90', 'Da igual cómo se ponga'], long: true, why: 'El centro del transportador va en el vértice, y un lado del ángulo pasa por el 0.' }; }, p: G3P_MED },
+    { k: 'med-leer', s: 's4', t: function(){ var d = pick([20, 30, 40, 50, 60, 70, 80, 90, 100, 110, 120, 130, 140, 150, 160]);
+      return { q: 'Mira el transportador. ¿Cuánto mide el ángulo rojo?', a: d + '°', w: mOpts(d + '°', [(180 - d) + '°', (d + 10) + '°', (d - 10) + '°', (d + 20) + '°']), svg: g3Prot(d), why: 'Un lado está en el 0 y el otro llega al ' + d + ': mide ' + d + '°.' }; }, p: G3P_MED },
+    { k: 'med-tipo', s: 's4', t: function(){ var d = pick([30, 40, 45, 60, 70, 80, 90, 90, 100, 120, 135, 150]), a = d === 90 ? 'Recto' : d < 90 ? 'Agudo' : 'Obtuso';
+      return { q: 'Un ángulo mide ' + d + '°. ¿De qué tipo es?', a: a, w: ['Agudo', 'Recto', 'Obtuso'], why: d === 90 ? 'Mide 90°: es recto.' : d < 90 ? 'Mide menos de 90°: es agudo.' : 'Mide más de 90°: es obtuso.' }; },
+      p: ['El 90 es la frontera, como la línea del medio del campo de fútbol.', 'Si un ángulo mide menos de 90°, es agudo. Si mide 90°, es recto. Si mide más de 90°, es obtuso.', 'Un ángulo de 10° está muy cerrado: es agudo. Uno de 170° está muy abierto: es obtuso.'] },
+    /* ---- 5. Problemas de dos operaciones ---- */
+    { k: 'pb-suma-resta', s: 's5', t: function(){ var it = pick([['cromos', 'Tengo', 'me regalan', 'regalo a mi hermano'], ['canicas', 'Tengo', 'gano', 'pierdo'], ['pegatinas', 'Tengo', 'me dan', 'pego en el álbum']]);
+      var a = ri(25, 60), b = ri(12, 39), c = ri(10, a + b - 15), r = a + b - c;
+      return { q: it[1] + ' ' + a + ' ' + it[0] + ', ' + it[2] + ' ' + b + ' y ' + it[3] + ' ' + c + '. ¿' + (it[0] === 'cromos' ? 'Cuántos ' : 'Cuántas ') + it[0] + ' tengo ahora?', n: r, max: 3, why: 'Primero sumo: ' + a + ' + ' + b + ' = ' + (a + b) + '. Después resto: ' + (a + b) + ' − ' + c + ' = ' + r + '.' }; },
+      p: ['Es como contar los caramelos de tu bolsa: primero los que te dan y luego los que te comes.', 'En un problema de dos operaciones hay que hacer dos cuentas, una detrás de otra. Lee bien qué pasa primero y qué pasa después.', 'Tengo 20 canicas, gano 5 y pierdo 3: primero 20 + 5 = 25 y luego 25 − 3 = 22.'] },
+    { k: 'pb-libros', s: 's5', t: function(){ var a = ri(50, 95), b = ri(20, 45), c = ri(25, 60), r = a + b - c;
+      return { q: 'En la biblioteca de clase hay ' + a + ' libros. Traen ' + b + ' libros nuevos y se llevan ' + c + ' para prestar. ¿Cuántos libros quedan?', n: r, max: 3, why: 'Primero: ' + a + ' + ' + b + ' = ' + (a + b) + '. Después: ' + (a + b) + ' − ' + c + ' = ' + r + ' libros.' }; },
+      p: ['Piensa en una caja de juguetes: entran algunos y luego salen otros.', 'Cuando traen, se suma. Cuando se llevan, se resta. Haz las dos cuentas en orden y repasa el resultado.', 'Hay 30 libros, traen 10 y se llevan 15: 30 + 10 = 40 y 40 − 15 = 25 libros.'] },
+    { k: 'pb-elige', s: 's5', t: function(){ var a = ri(30, 70), b = ri(15, 28), c = ri(10, 40), r = a + b - c;
+      return { q: 'Tengo ' + a + ' cromos. Me regalan ' + b + ' y regalo ' + c + '. ¿Cuál es la resolución correcta?', a: a + ' + ' + b + ' = ' + (a + b) + ' y ' + (a + b) + ' − ' + c + ' = ' + r, w: [a + ' + ' + b + ' = ' + (a + b) + ' y ' + (a + b) + ' + ' + c + ' = ' + (a + b + c), a + ' + ' + c + ' = ' + (a + c) + ' y ' + (a + c) + ' − ' + b + ' = ' + (a + c - b)], long: true, why: 'Lo que me regalan se suma y lo que regalo se resta: quedan ' + r + ' cromos.' }; },
+      p: ['Antes de hacer cuentas, piensa como un detective: ¿qué pasa con los cromos en cada momento?', 'Si te dan algo, tienes más: se suma. Si das algo, tienes menos: se resta.', 'Tengo 10, me dan 4 y doy 2: 10 + 4 = 14 y 14 − 2 = 12.'] },
+    { k: 'pb-comprueba', s: 's5', t: function(){ var a = ri(60, 95), b = ri(25, 45), c = ri(30, 55), r = a + b - c, bad = r - 10;
+      return { q: 'Para «' + a + ' + ' + b + ' − ' + c + '», Leo dice que el resultado es ' + bad + '. ¿Está bien?', a: 'No, es ' + r, w: ['Sí, está bien', 'No, es ' + (r + 10), 'No, es ' + (a + b)], why: a + ' + ' + b + ' = ' + (a + b) + ' y ' + (a + b) + ' − ' + c + ' = ' + r + '. Comprueba con la prueba de la resta: ' + r + ' + ' + c + ' = ' + (a + b) + '.' }; },
+      p: ['Un buen cocinero prueba la comida antes de servirla. Tú puedes probar tus cuentas.', 'Al terminar, haz la prueba de la resta: suma el resultado y el número que has quitado. Tiene que salir el número de arriba. Si no sale, repasa las llevadas.', 'Si 50 − 18 = 32, la prueba es 32 + 18 = 50 ✔'] },
+    { k: 'pb-orden', s: 's5', t: function(){ return { q: 'Para resolver un problema, ¿cuál es el orden correcto?', a: 'Leer, pensar las operaciones, calcular y escribir la solución', w: ['Calcular, leer y escribir la solución', 'Escribir la solución y después leer', 'Leer y escribir la solución sin calcular'], long: true, why: 'Primero se lee bien, después se piensa qué operaciones hacer, se calcula y se escribe la solución con una frase.' }; },
+      p: ['Es como hacer una receta: primero lees los pasos y luego cocinas en orden.', 'Lee el problema despacio, busca los datos y la pregunta, piensa qué operaciones hacer, calcula y escribe la solución.', 'En el laboratorio de problemas del libro, las frases de un problema se ordenan: primero lo que pasa, después la pregunta.'] },
+    /* ---- 6. Simetría y traslación (libro) ---- */
+    { k: 'sim-def', s: 's6', t: function(){ return { q: '¿Cuándo es simétrica una figura?', a: 'Si al doblarla por una línea, las dos partes coinciden', w: ['Si tiene muchos colores', 'Si se mueve de sitio', 'Si tiene un ángulo recto'], long: true, why: 'Una figura es simétrica si al doblarla por una línea (el eje de simetría) las dos mitades encajan.' }; },
+      p: ['Piensa en una mariposa: sus dos alas son iguales, como en un espejo.', 'Si doblas una figura por una línea y las dos partes quedan una encima de la otra, es simétrica. Esa línea es el eje de simetría.', 'Un corazón es simétrico: si lo doblas por el medio, de arriba abajo, sus dos mitades coinciden.'] },
+    { k: 'sim-eje', s: 's6', t: function(){ var r = Math.random(), name, ax, yes;
+      if (r < .5){ name = pick(Object.keys(G3SIM)); ax = 'v'; yes = true; } else if (r < .75){ name = pick(['casa', 'flecha', 'arbol', 'corazon']); ax = 'h'; yes = false; } else { name = pick(Object.keys(G3ASIM)); ax = 'v'; yes = false; }
+      return { q: '¿La línea roja es un eje de simetría de la figura?', a: yes ? 'Sí' : 'No', w: ['Sí', 'No'], svg: g3SimSvg(name, ax), why: yes ? 'Si doblas por la línea roja, las dos partes coinciden.' : 'Si doblas por la línea roja, las dos partes no coinciden.' }; },
+      p: ['Imagina que la línea roja es un espejo: ¿lo que ves a un lado es igual que lo del otro lado?', 'Si al doblar por la línea las dos partes encajan, la línea es un eje de simetría. Si sobra un trozo, no lo es.', 'La letra A tiene un eje de simetría de arriba abajo. La letra F no tiene ninguno.'] },
+    { k: 'tras-def', s: 's6', t: function(){ return { q: '¿Qué es una traslación?', a: 'Mover una figura sin girarla ni cambiarla', w: ['Doblar una figura por la mitad', 'Hacer una figura más grande', 'Girar una figura'], long: true, why: 'En una traslación la figura se mueve una distancia, pero sigue igual: mismo tamaño y misma posición.' }; },
+      p: ['Es como empujar una caja por el suelo: cambia de sitio, pero sigue siendo la misma caja y mirando hacia el mismo lado.', 'Trasladar es mover una figura una distancia, sin girarla ni darle la vuelta.', 'Si mueves un dibujo 3 cuadritos a la derecha, has hecho una traslación.'] },
+    { k: 'tras-cuad', s: 's6', t: function(){ var dx = ri(3, 6);
+      return { q: 'La figura azul se ha trasladado hasta la naranja. ¿Cuántos cuadritos se ha movido hacia la derecha?', n: dx, max: 1, svg: g3TrSvg(dx), why: 'Elige una esquina de la figura azul y cuenta los cuadritos hasta la misma esquina de la naranja: ' + dx + '.' }; },
+      p: ['Es como mover una ficha en un juego de mesa: cuentas las casillas que avanza.', 'Fíjate en un punto de la figura, por ejemplo una esquina, y cuenta los cuadritos hasta el mismo punto de la figura movida.', 'Si la esquina pasa de la columna 2 a la columna 6, se ha movido 4 cuadritos.'] },
+    /* ---- 7. Gráficos lineales (libro) ---- */
+    { k: 'gl-valor', s: 's7', t: function(){ var c = Math.random() < .5 ? g3Perro() : g3Lago(), i = ri(0, 5);
+      return { q: 'Mira el gráfico. ¿Cuántos ' + c.what + ' en ' + c.when[i] + '?', n: c.v[i], max: 2, svg: g3LineChart(c), why: 'El punto de ' + c.when[i] + ' está a la altura del ' + c.v[i] + '.' }; },
+      p: ['Un gráfico lineal es como el dibujo de una excursión por la montaña: muestra cuándo se sube y cuándo se baja.', 'Busca abajo el mes o la semana. Sube hasta el punto y mira a la izquierda qué número le toca.', 'Si la línea sube, el número crece. Si baja, el número disminuye.'] },
+    { k: 'gl-max', s: 's7', t: function(){ var c = g3Lago(), mx = Math.max.apply(null, c.v), i = c.v.indexOf(mx);
+      if (c.v.filter(function(v){ return v === mx; }).length > 1) return null;
+      return { q: 'Mira el gráfico. ¿Qué semana estaba el lago más profundo?', a: 'Semana ' + (i + 1), w: ['Semana 1', 'Semana 2', 'Semana 3', 'Semana 4', 'Semana 5', 'Semana 6'], svg: g3LineChart(c), why: 'El punto más alto es el de la semana ' + (i + 1) + ': ' + mx + ' metros.' }; },
+      p: ['En un gráfico lineal, lo más alto es el punto que está más arriba, como la cima de una montaña.', 'Busca el punto más alto de la línea y baja hasta abajo para leer cuándo fue.', 'Si el punto más alto está encima de «Mar», fue en marzo.'] },
+    /* ---- 8. Cálculo mental (libro) ---- */
+    { k: 'cm-falta10', s: 's8', t: function(){ var T = pick([10, 20]), x = ri(T === 10 ? 1 : 11, T - 1);
+      return { q: '¿Cuánto le falta a ' + x + ' para llegar a ' + T + '?', n: T - x, max: 2, why: x + ' + ' + (T - x) + ' = ' + T + '.' }; },
+      p: ['Es como completar una caja de 10 huevos: miras los huecos que quedan.', 'Piensa qué número tienes que sumar para llegar al 10 o al 20.', 'A 7 le faltan 3 para llegar a 10. A 16 le faltan 4 para llegar a 20.'] },
+    { k: 'cm-decenas', s: 's8', t: function(){ var a = ri(110, 380), t = ri(2, 6) * 10;
+      return { q: 'Calcula mentalmente (suma decenas):', n: a + t, max: 3, big: a + ' + ' + t, why: 'Sumar ' + t + ' es añadir ' + (t / 10) + ' decenas: ' + a + ' + ' + t + ' = ' + (a + t) + '.' }; },
+      p: ['Sumar decenas es como añadir paquetes de 10 a tu colección: los sueltos no cambian.', 'Cuenta de 10 en 10 desde el número. Las unidades se quedan igual.', '245 + 30: 255, 265, 275 → 275.'] }
+  ];
+  /* lo que solo sale en el libro (no entra en el MODO EXAMEN) */
+  var M3_BOOK = ['ang-comp', 'pb-orden', 'sim-def', 'sim-eje', 'tras-def', 'tras-cuad', 'gl-valor', 'gl-max', 'cm-falta10', 'cm-decenas'];
+  /* práctica: cada concepto del banco es un tipo de pregunta */
+  function g3Gens(s){ return T3B.filter(function(e){ return e.s === s; }).map(function(e){ return function(){
+    for (var g = 0; g < 10; g++){ var o = e.t(); if (!o) continue; var ex = {}; ['big', 'long', 'svg', 'max'].forEach(function(k){ if (o[k] != null) ex[k] = o[k]; });
+      var q = o.n != null ? num(o.q, o.n, o.why, ex) : choice(o.q, o.a, o.w, o.why, ex); q.key = e.k + '|' + o.q + '|' + (o.svg || '') + '|' + (o.n != null ? o.n : o.a); return q; }
+  }; }); }
+  var GT3R = g3Gens('s1'), GT3S = g3Gens('s2'), GT3A = g3Gens('s3'), GT3T = g3Gens('s4'), GT3P = g3Gens('s5'), GT3Y = g3Gens('s6'), GT3G = g3Gens('s7'), GT3M = g3Gens('s8');
+
   /* Para añadir un tema nuevo: otro objeto en esta lista, con sus secciones y generadores. */
   var TEMAS = [
     { id: 't1', name: 'Tema 1', title: 'Números de 3 y 4 cifras, años, ordinales, meses, aproximaciones y problemas', secs: [
@@ -958,6 +1197,16 @@
       { id: 's6', name: 'Tablas y gráficos', desc: 'Gráficos de barras dobles y tablas de datos', gens: GT2G },
       { id: 's7', name: 'Cálculo mental', desc: 'Sumar y restar decenas · cuánto falta', gens: GT2M },
       { id: 's8', name: 'Repaso de números', desc: 'Descomponer, ordenar, anterior y posterior · años', gens: GT2N }
+    ] },
+    { id: 't3', name: 'Tema 3', title: 'Rectas, segmentos, ángulos y problemas de dos operaciones', secs: [
+      { id: 's1', name: 'Rectas', desc: 'Paralelas y secantes', gens: GT3R },
+      { id: 's2', name: 'Segmentos', desc: 'Extremos, nombres y contar segmentos', gens: GT3S },
+      { id: 's3', name: 'Ángulos', desc: 'Vértice y lados · recto, agudo y obtuso · perpendiculares', gens: GT3A },
+      { id: 's4', name: 'Medir ángulos', desc: 'El transportador y los grados', gens: GT3T },
+      { id: 's5', name: 'Problemas de dos operaciones', desc: 'Sumar y después restar', gens: GT3P },
+      { id: 's6', name: 'Simetría y traslación', desc: 'Eje de simetría y mover figuras', gens: GT3Y },
+      { id: 's7', name: 'Gráficos lineales', desc: 'Leer gráficos de líneas', gens: GT3G },
+      { id: 's8', name: 'Cálculo mental', desc: 'Cuánto falta para 10 y 20 · sumar decenas', gens: GT3M }
     ] }
   ];
   /* ================= Lengua · Tema 1 ================= */
@@ -1340,7 +1589,7 @@
     return s + '</svg>';
   }
   /* para el apartado de estudio: ['fig', 'huesos'] dibuja el cuerpo con los nombres */
-  function cfigStudy(key){ return key === 'emociones' ? cfigFaces() : key.indexOf('ani-') === 0 ? aFigLabeled(key.slice(4)) : cfigLabeled(key); }
+  function cfigStudy(key){ return key === 'emociones' ? cfigFaces() : key.indexOf('geo-') === 0 ? g3Fig(key.slice(4)) : key.indexOf('ani-') === 0 ? aFigLabeled(key.slice(4)) : cfigLabeled(key); }
   /* ================= Ciencias · Tema 1: Las personas ================= */
   function cWr(right, pool, n){ return shuffle(pool.filter(function(x){ return x !== right; })).slice(0, n || 3); }
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -3175,6 +3424,94 @@
         ['p', 'Al hablar usamos **«casi»** si el número es un poco menor que el redondo y **«un poco más de»** si es un poco mayor: la bici cuesta 290 € → **casi 300 €**.'],
         ['p', 'En una **tabla** los datos están en filas y columnas. En un **gráfico de barras doble** hay dos barras de distinto color para cada cosa; la **leyenda** explica qué es cada color.'],
         ['p', '**Cálculo mental**: para restar decenas solo cambian las decenas: 67 − 20 = **47**. Para saber cuánto falta de 30 a 70, piensa qué hay que sumar: **40**.']
+      ] }
+    ] },
+    'mates-t3': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Mates del tema 3: rectas, segmentos, ángulos y problemas de dos operaciones. Son 6 sesiones cortitas: haz una cada día y en orden. Ten a mano una regla, un folio y, si puedes, un transportador. Mira bien los dibujos, contesta las preguntas de «¡Ahora tú!» y luego practica.', parts: [
+      { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · Rectas paralelas y secantes', time: '15 min', goal: 'Saber qué es una recta y distinguir las rectas paralelas de las secantes.',
+        words: [['recta', 'línea que no tiene principio ni fin'], ['paralelas', 'rectas que nunca se cortan: no tienen ningún punto en común'], ['secantes', 'rectas que se cortan en un punto'], ['punto de corte', 'el punto donde se cruzan dos rectas secantes']],
+        b: [
+        ['p', 'Una **recta** es una línea que **no tiene principio ni fin**. Cuando la dibujamos solo vemos un trocito, pero ella sigue y sigue por los dos lados.'],
+        ['fig', 'geo-rectas'],
+        ['list', ['**Paralelas**: nunca se cortan, por mucho que las alarguemos. No tienen ningún punto en común.', '**Secantes**: se cortan en **un punto**.']],
+        ['trick', 'Paralelas, como las vías del **tren**: van juntas pero nunca se tocan. Secantes, como unas **tijeras** abiertas: se cruzan en un punto.'],
+        ['ex', 'Las rayas de tu cuaderno → **paralelas**. Dos calles que se cruzan → **secantes**. Las cuerdas de una guitarra → **paralelas**.'],
+        ['oops', 'Si dos rectas no se cortan dentro del dibujo pero se van acercando, **son secantes**: si las alargas, acabarán cortándose. Las paralelas van siempre a la misma distancia.'],
+        ['p', 'Como en tus apuntes de la página 38: mira cada pareja de rectas y pregúntate «¿se cruzan?». Para dibujar paralelas, usa la regla y deja siempre la misma distancia entre las dos.'],
+        ['try', ['¿Cómo son las dos hojas de unas tijeras abiertas?', 'Secantes: se cruzan en un punto.']],
+        ['try', ['¿Cuántos puntos en común tienen dos rectas paralelas?', 'Ninguno, porque nunca se cortan.']]
+      ] },
+      { sec: 'p2', secs: ['s2'], title: 'Sesión 2 · Segmentos', time: '20 min', goal: 'Saber qué es un segmento, cómo se nombra y contar los segmentos de una figura o de un recorrido.',
+        words: [['segmento', 'parte de una recta que está entre dos puntos'], ['extremos', 'los dos puntos donde empieza y acaba un segmento'], ['segmento AB', 'el que va del punto A al punto B']],
+        b: [
+        ['p', 'Un **segmento** es la parte de una recta que está **entre dos puntos**. Esos dos puntos son sus **extremos** y le dan nombre.'],
+        ['fig', 'geo-segmento'],
+        ['p', 'Los lados de las figuras son segmentos. Para contarlos, pon el dedo en un punto y ve de punto en punto hasta volver al principio, como en tus apuntes con el hexágono y la estrella.'],
+        ['ex', 'Un triángulo tiene **3** segmentos, un cuadrado **4** y un hexágono **6**. Una estrella de 5 puntas tiene **10**: cada pico tiene 2.'],
+        ['p', 'En los **recorridos de autobús** de tus apuntes, cada tramo entre dos paradas es un segmento. La línea roja tenía **5**, la azul **8** y la verde **7**.'],
+        ['trick', 'Cuenta los **tramos**, no las paradas: siempre hay **un segmento menos que paradas**. 6 paradas → 5 segmentos.'],
+        ['p', 'Si en una recta hay **3 puntos** A, B y C, hay **3 segmentos**: **AB**, **BC** y **AC** (el largo, de punta a punta).'],
+        ['oops', '¡No te olvides del segmento largo! Con A, B y C no hay solo AB y BC: también está **AC**.'],
+        ['try', ['¿Cómo se llama el segmento que va del punto M al punto N?', 'Segmento MN.']],
+        ['try', ['Un recorrido de autobús tiene 9 paradas. ¿Cuántos segmentos tiene?', '8 segmentos (uno menos que paradas).']]
+      ] },
+      { sec: 'p3', secs: ['s3'], title: 'Sesión 3 · Ángulos y sus tipos', time: '20 min', goal: 'Conocer las partes de un ángulo y saber si es recto, agudo u obtuso. Saber qué son las rectas perpendiculares.',
+        words: [['ángulo', 'lo que forman dos lados que salen del mismo punto'], ['vértice', 'el punto donde se juntan los dos lados'], ['lados', 'las dos líneas que forman el ángulo'], ['recto', 'como la esquina de un folio (90°)'], ['agudo', 'más cerrado que el recto'], ['obtuso', 'más abierto que el recto'], ['perpendiculares', 'secantes que forman 4 ángulos rectos']],
+        b: [
+        ['p', 'Cuando dos rectas **secantes** se cortan, forman **4 ángulos**. Cada ángulo tiene un **vértice** y **dos lados**.'],
+        ['fig', 'geo-angulo'],
+        ['p', 'Hay tres tipos de ángulos. Para saber cuál es, compáralo con la **esquina de un folio** o con la **escuadra**:'],
+        ['fig', 'geo-tipos'],
+        ['list', ['**Recto**: coincide justo con la esquina del folio.', '**Agudo**: es **menor** que el recto, más cerrado.', '**Obtuso**: es **mayor** que el recto, más abierto.']],
+        ['trick', '**A**gudo, como la punta de un lápiz **a**filado: cerradito. **O**btuso, como una b**o**ca muy abierta bostezando: «¡**O**oooh!».'],
+        ['p', 'Si dos rectas secantes forman **4 ángulos rectos**, se llaman **perpendiculares**, como los palos de un signo +.'],
+        ['ex', 'Como en tus apuntes (página 46), con las porciones de **pizza**: un cuarto de pizza → **recto**; una porción estrecha → **agudo**; una porción grande, de más de un cuarto → **obtuso**.'],
+        ['oops', 'Lo largo de los lados no importa: un ángulo con lados muy largos puede ser agudo. Lo que cuenta es lo **abierto** que está.'],
+        ['try', ['¿Cuántos ángulos forman dos rectas secantes?', '4 ángulos.']],
+        ['try', ['Las agujas del reloj a las 3 en punto, ¿qué ángulo forman?', 'Un ángulo recto.']]
+      ] },
+      { sec: 'p4', secs: ['s4'], title: 'Sesión 4 · Medir ángulos con el transportador', time: '20 min', goal: 'Medir ángulos en grados con el transportador y saber que el recto mide 90°.',
+        words: [['transportador', 'instrumento para medir ángulos'], ['grado (°)', 'la unidad para medir ángulos: 40°'], ['90°', 'lo que mide un ángulo recto']],
+        b: [
+        ['p', 'Los ángulos se miden en **grados** (°) con el **transportador**. Ojo con la palabra: es trans**portador**, no «transformador».'],
+        ['list', ['1.º Pon el **centro** del transportador en el **vértice**.', '2.º Coloca un lado del ángulo en el **0**.', '3.º Mira a qué número llega el **otro lado**: esos son los grados.']],
+        ['fig', 'geo-transp'],
+        ['ex', 'En el dibujo, un lado está en el 0 y el otro llega al 80: el ángulo mide **80°**.'],
+        ['p', 'En tus apuntes mediste tres ángulos: el verde **40°**, el rojo **120°** y el amarillo **90°**.'],
+        ['tip', 'El **90** es la frontera: menos de 90° → **agudo** (el verde, 40°). Justo 90° → **recto** (el amarillo). Más de 90° → **obtuso** (el rojo, 120°).'],
+        ['oops', 'Empieza a contar siempre desde el **0** que toca al primer lado. Si cuentas desde el otro lado, en vez de 40° te saldría 140°. Piensa: ¿es cerrado (menos de 90) o abierto (más de 90)?'],
+        ['try', ['Un ángulo mide 150°. ¿Es agudo, recto u obtuso?', 'Obtuso, porque mide más de 90°.']],
+        ['try', ['¿Cuántos grados mide un ángulo recto?', '90°.']]
+      ] },
+      { sec: 'p5', secs: ['s5'], title: 'Sesión 5 · Problemas de dos operaciones', time: '20 min', goal: 'Resolver problemas con una suma y una resta, en orden, y comprobar el resultado.',
+        words: [['dos operaciones', 'dos cuentas, una detrás de otra'], ['me dan, traen, gano', 'se suma'], ['doy, se llevan, pierdo', 'se resta'], ['prueba de la resta', 'resultado + lo que quito = el número de arriba']],
+        b: [
+        ['p', 'En estos problemas pasan **dos cosas**, una detrás de otra. Por eso hay que hacer **dos operaciones**: primero una y después la otra.'],
+        ['ex', 'Tengo 45 cromos, me regalan 28 y regalo 16. ¿Cuántos tengo ahora?\n1.ª operación: 45 + 28 = 73\n2.ª operación: 73 − 16 = 57\n**Solución**: Tengo 57 cromos.'],
+        ['calc', '   45        73\n+  28     −  16\n────     ────\n   73        57'],
+        ['ex', 'En la biblioteca hay 86 libros, traen 35 y se llevan 47. ¿Cuántos libros quedan?\n1.ª operación: 86 + 35 = 121\n2.ª operación: 121 − 47 = **74**\n**Solución**: Quedan 74 libros.'],
+        ['tip', 'Haz siempre la **prueba** de la resta: 74 + 47 = 121 ✔. Y comprueba que el número que escribes en la solución es el mismo que te ha salido en la cuenta.'],
+        ['oops', 'En 121 − 47, las llevadas son importantes: 11 − 7 = 4 (me llevo 1); 12 − (4 + 1) = 7. Sale **74**. Si se te olvida la llevada, sale otro número.'],
+        ['trick', 'Palabras pista: «me dan», «traen», «gano» → **suma**. «Doy», «se llevan», «pierdo», «gasto» → **resta**.'],
+        ['try', ['Tengo 52 canicas, gano 19 y pierdo 24. ¿Cuántas tengo ahora?', '52 + 19 = 71 y 71 − 24 = 47 canicas.']],
+        ['try', ['En una caja hay 64 lápices. Meten 27 y sacan 38. ¿Cuántos quedan?', '64 + 27 = 91 y 91 − 38 = 53 lápices. Prueba: 53 + 38 = 91 ✔']]
+      ] },
+      { sec: 'p7', secs: [], modo: true, title: 'Sesión 6 · Repaso final', time: '20 min', goal: 'Comprobar que lo sabes todo y hacer el MODO EXAMEN.',
+        b: [
+        ['p', 'Antes del MODO EXAMEN, repasa esta lista. Si dudas en algo, vuelve a esa sesión:'],
+        ['list', ['¿Sé qué son las rectas paralelas y las secantes? → Sesión 1', '¿Sé qué es un segmento y contar los segmentos de una figura o un recorrido? → Sesión 2', '¿Sé las partes de un ángulo y si es recto, agudo u obtuso? → Sesión 3', '¿Sé medir un ángulo con el transportador? → Sesión 4', '¿Sé resolver problemas de dos operaciones? → Sesión 5']],
+        ['trick', 'En el examen, mira bien cada dibujo. Para los ángulos, piensa en la esquina de un folio. En los problemas, haz las cuentas en un papel y la prueba de la resta.'],
+        ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas sacadas de tus apuntes, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
+      ] },
+      { sec: 'px', secs: ['s6', 's7', 's8'], extra: true, title: 'Extra · Más cosas del libro', goal: 'Esto sale en el libro pero no en tus apuntes: no entra en el MODO EXAMEN. Está por si quieres saber más.',
+        words: [['simetría', 'una figura es simétrica si al doblarla por una línea sus dos partes coinciden'], ['eje de simetría', 'la línea por la que se dobla'], ['traslación', 'mover una figura una distancia sin girarla'], ['gráfico lineal', 'gráfico de puntos unidos por una línea que sube y baja']],
+        b: [
+        ['p', 'Una figura es **simétrica** si al doblarla por una línea, el **eje de simetría**, sus dos partes coinciden. En una **traslación**, la figura se mueve una distancia sin cambiar.'],
+        ['fig', 'geo-simetria'],
+        ['p', 'Un **gráfico lineal** muestra cómo cambia algo con el tiempo, por ejemplo el peso de un cachorro mes a mes. Busca el mes abajo, sube hasta el punto y mira el número a la izquierda.'],
+        ['fig', 'geo-grafico'],
+        ['p', 'Para comparar dos ángulos, se ponen uno **encima** del otro, con los vértices juntos: es mayor el que está más abierto.'],
+        ['p', '**Laboratorio de problemas**: si las frases de un problema están desordenadas, primero va lo que pasa y al final la **pregunta**.'],
+        ['p', '**Cálculo mental**: para llegar a 10 o a 20, piensa cuánto falta (a 16 le faltan **4** para 20). Para sumar decenas, solo cambian las decenas: 163 + 20 = **183** y 287 + 30 = **317**.']
       ] }
     ] },
     'ciencias-c1': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Ciencias del tema 1: tu cuerpo por fuera y por dentro, cómo funciona, cómo cambia y cómo cuidarlo. Son 8 sesiones cortitas: haz una cada día y en orden. Mira bien los dibujos, contesta las preguntas de «¡Ahora tú!» y luego practica. En la barra de palabras clave puedes buscar qué significa cada palabra importante.', parts: [
@@ -5978,6 +6315,8 @@
   var M2_BOOK = ['sum-nombres', 'sum-truco', 'sum-falta', 'sum-pir', 'res-nombres', 'res-falta-sus', 'res-falta-min', 'res-contraria', 'apx-casi',
     'tab-dato', 'tab-dif', 'gd-leyenda', 'gd-valor', 'gd-total', 'gd-dif', 'gd-mas', 'cm-resta', 'cm-suma', 'cm-falta', 'rn-descomp', 'rn-orden', 'rn-antpos', 'rn-anios', 'rn-signos'];
   MODO['mates-t2'] = MODO['mates-t2'].filter(function(e){ return M2_BOOK.indexOf(e.k) === -1; });
+  /* ---- Tema 3: el examen se basa en los apuntes; lo que solo sale en el libro queda en «Extra» ---- */
+  MODO['mates-t3'] = T3B.filter(function(e){ return M3_BOOK.indexOf(e.k) === -1; });
   /* señales dibujadas para Lengua: peligro (triángulo con borde rojo), prohibido (círculo con borde rojo) e información (rectángulo azul) */
   function mSign(kind, v){
     var s = '<svg viewBox="0 0 120 120" role="img" aria-label="Señal de tráfico" class="sign">', k = '#1E2433';
