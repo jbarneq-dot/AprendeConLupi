@@ -1176,6 +1176,106 @@
   }; }); }
   var GT3R = g3Gens('s1'), GT3S = g3Gens('s2'), GT3A = g3Gens('s3'), GT3T = g3Gens('s4'), GT3P = g3Gens('s5'), GT3Y = g3Gens('s6'), GT3G = g3Gens('s7'), GT3M = g3Gens('s8');
 
+
+  /* ================= Tema 4: la multiplicación ================= */
+  /* dibujo de grupos: k grupos (platos) de n fresas */
+  function g4Grupos(n, k){
+    var W = Math.min(4, k), rows = Math.ceil(k / W), pw = 92, ph = 78, s = '';
+    for (var g = 0; g < k; g++){ var ox = 8 + (g % W) * pw, oy = 8 + Math.floor(g / W) * ph;
+      s += '<rect x="' + ox + '" y="' + oy + '" width="' + (pw - 10) + '" height="' + (ph - 10) + '" rx="16" fill="#FFF6D6" stroke="#E39B00" stroke-width="3"/>';
+      for (var i = 0; i < n; i++){ var cx = ox + 16 + (i % 3) * 25, cy = oy + 16 + Math.floor(i / 3) * 18;
+        s += '<circle cx="' + cx + '" cy="' + cy + '" r="7.5" fill="#E0453A"/><path d="M' + (cx - 4) + ' ' + (cy - 7) + ' l4 3 l4 -3" stroke="#22A05A" stroke-width="2.5" fill="none" stroke-linecap="round"/>'; } }
+    return '<svg viewBox="0 0 ' + (W * pw + 6) + ' ' + (rows * ph + 6) + '" class="iscene" role="img" aria-label="' + k + ' platos con ' + n + ' fresas cada uno">' + s + '</svg>';
+  }
+  function g4Fig(key){
+    if (key === 'grupos'){ var f = g4Grupos(4, 3).replace('class="iscene"', 'width="290" class="g3fig"'); return f; }
+    return '';
+  }
+  function g4Rep(n, k){ var a = []; for (var i = 0; i < k; i++) a.push(n); return a.join(' + '); }
+  /* multiplicación por una cifra, explicada paso a paso */
+  function g4Pasos(a, b){
+    var d = String(a).split('').reverse(), lleva = 0, out = [], nm = ['Unidades', 'Decenas', 'Centenas'];
+    d.forEach(function(x, i){ var p = Number(x) * b + lleva, last = i === d.length - 1;
+      out.push(nm[i] + ': ' + x + ' × ' + b + (lleva ? ' + ' + lleva : '') + ' = ' + p + (last ? '' : p >= 10 ? ' → escribo ' + (p % 10) + ' y me llevo ' + Math.floor(p / 10) : ' → escribo ' + p));
+      lleva = last ? 0 : Math.floor(p / 10); });
+    return out.join('. ') + '. Resultado: ' + fN(a * b) + '.';
+  }
+  var G4P_SUMA = ['Si tienes 3 platos con 4 fresas en cada uno, puedes contar 4 + 4 + 4… o decir «3 veces 4».', 'Multiplicar es sumar el mismo número varias veces. El número que se repite y las veces que se repite son los factores.', '5 + 5 + 5 = 15 es lo mismo que 5 × 3 = 15.'];
+  var G4P_TER = ['Igual que en un equipo cada jugador tiene su puesto, en una multiplicación cada número tiene su nombre.', 'Los números que se multiplican se llaman factores. El resultado se llama producto. El signo × se lee «por».', 'En 6 × 2 = 12, el 6 y el 2 son los factores y el 12 es el producto.'];
+  var G4P_CON = ['Da igual que pongas 2 filas de 5 sillas o 5 filas de 2: tienes las mismas sillas.', 'El orden de los factores no altera el producto: A × B = B × A.', '4 × 3 = 12 y 3 × 4 = 12.'];
+  var G4P_COL = ['Multiplicar en columna es como subir una escalera: empiezas por abajo a la derecha (las unidades) y vas subiendo paso a paso.', 'Multiplica la cifra de abajo por cada cifra de arriba, empezando por las unidades. Si te sale 10 o más, escribes las unidades y te llevas las decenas, que se suman en la columna siguiente.', '24 × 3: 4 × 3 = 12, escribo 2 y me llevo 1. 2 × 3 = 6, más 1 = 7. Resultado: 72.'];
+  var G4P_TAB = ['Las tablas son como el abecedario de la multiplicación: si te las sabes, todo es más fácil.', 'Cada tabla va de tanto en tanto: la del 3 va de 3 en 3 (3, 6, 9, 12…). Multiplicar por 2 es calcular el doble.', '6 × 4 = 24 porque 6, 12, 18, 24.'];
+  var G4COSAS = [['cajas', 'lápices', 'cada caja'], ['bolsas', 'caramelos', 'cada bolsa'], ['estanterías', 'libros', 'cada estantería'], ['paquetes', 'cromos', 'cada paquete'], ['filas', 'sillas', 'cada fila'], ['coches', 'ruedas', 'cada coche']];
+  var T4B = [
+    /* ---- 1. Sumar o multiplicar ---- */
+    { k: 'sr-a-mul', s: 's1', t: function(){ var n = ri(3, 9), k = ri(3, 6);
+      return { q: '¿Qué multiplicación es igual a esta suma?', a: n + ' × ' + k, w: [n + ' + ' + k, n + ' × ' + (k + 1), (n + 1) + ' × ' + k], big: g4Rep(n, k), why: 'Se suma el ' + n + ' ' + k + ' veces: ' + n + ' × ' + k + ' = ' + n * k + '.' }; }, p: G4P_SUMA },
+    { k: 'mul-a-sr', s: 's1', t: function(){ var n = ri(3, 9), k = ri(2, 5);
+      return { q: '¿Qué suma es igual a ' + n + ' × ' + k + '?', a: g4Rep(n, k), w: [n + ' + ' + k, g4Rep(n, k + 1), k > 2 ? g4Rep(n, k - 1) : g4Rep(n + 1, k)], long: true, why: n + ' × ' + k + ' es sumar el ' + n + ' ' + k + ' veces: ' + g4Rep(n, k) + ' = ' + n * k + '. ¡Ojo! No es ' + n + ' + ' + k + ', que da ' + (n + k) + '.' }; },
+      p: ['Piensa en «veces»: 8 × 2 son «2 veces 8».', 'Para escribir una multiplicación como suma, repite el primer factor tantas veces como dice el segundo. No sumes los dos factores.', '6 × 3 = 6 + 6 + 6 = 18 (y no 6 + 3).'] },
+    { k: 'sr-calc', s: 's1', t: function(){ var n = ri(3, 9), k = ri(3, 5);
+      return { q: 'Escribe la suma como multiplicación y calcula. ¿Cuánto da?', n: n * k, max: 2, big: g4Rep(n, k), why: g4Rep(n, k) + ' = ' + n + ' × ' + k + ' = ' + n * k + '.' }; }, p: G4P_SUMA },
+    { k: 'sr-iguales', s: 's1', t: function(){ var n = ri(2, 9), a, b; do { a = ri(1, 9); b = ri(1, 9); } while (b === n || a === n);
+      return { q: '¿Cuál de estas sumas se puede escribir como una multiplicación?', a: g4Rep(n, 3), w: [n + ' + ' + a + ' + ' + n, a + ' + ' + n + ' + ' + b, n + ' + ' + n + ' + ' + a], why: 'Solo se puede cuando todos los sumandos son iguales: ' + g4Rep(n, 3) + ' = ' + n + ' × 3.' }; },
+      p: ['Para hacer grupos iguales, todos los platos tienen que tener las mismas fresas.', 'Una suma se puede escribir como multiplicación solo si todos los números que se suman son iguales.', '2 + 2 + 2 + 2 = 2 × 4. Pero 2 + 3 + 2 no se puede escribir como multiplicación.'] },
+    { k: 'sr-dibujo', s: 's1', t: function(){ var n = ri(2, 6), k = ri(2, 4);
+      return { q: 'Hay ' + k + ' platos con ' + n + ' fresas cada uno. ¿Qué multiplicación cuenta todas las fresas?', a: n + ' × ' + k, w: [n + ' + ' + k, n + ' × ' + (k + 1), (n + 1) + ' × ' + k], svg: g4Grupos(n, k), why: k + ' grupos de ' + n + ': ' + n + ' × ' + k + ' = ' + n * k + ' fresas.' }; }, p: G4P_SUMA },
+    /* ---- 2. Factores y producto ---- */
+    { k: 'ter-fac', s: 's2', t: function(){ var a = ri(11, 49), b = ri(2, 9);
+      return { q: 'En ' + a + ' × ' + b + ' = ' + a * b + ', ¿cómo se llaman el ' + a + ' y el ' + b + '?', a: 'Factores', w: ['Productos', 'Sumandos', 'Diferencias'], why: 'Los números que se multiplican se llaman factores. El ' + a * b + ' es el producto.' }; }, p: G4P_TER },
+    { k: 'ter-prod', s: 's2', t: function(){ var a = ri(11, 49), b = ri(2, 9);
+      return { q: 'En ' + a + ' × ' + b + ' = ' + a * b + ', ¿cómo se llama el ' + a * b + '?', a: 'Producto', w: ['Factor', 'Suma', 'Diferencia'], why: 'El resultado de una multiplicación se llama producto.' }; }, p: G4P_TER },
+    { k: 'ter-signo', s: 's2', t: function(){ return { q: '¿Cómo se lee el signo × ?', a: '«por»', w: ['«más»', '«menos»', '«igual»'], why: 'El signo × se lee «por»: 3 × 4 se lee «tres por cuatro».' }; }, p: G4P_TER },
+    /* ---- 3. El orden de los factores ---- */
+    { k: 'con-igual', s: 's3', t: function(){ var a = ri(3, 9), b; do { b = ri(2, 9); } while (b === a);
+      return { q: '¿Da lo mismo ' + a + ' × ' + b + ' que ' + b + ' × ' + a + '?', a: 'Sí: el orden de los factores no altera el producto', w: ['No, da más el primero', 'No, da más el segundo'], long: true, why: 'Los dos dan ' + a * b + '. El orden de los factores no altera el producto.' }; }, p: G4P_CON },
+    { k: 'con-hueco', s: 's3', t: function(){ var a = ri(3, 9), b; do { b = ri(2, 9); } while (b === a);
+      return { q: '¿Qué número falta?', n: b, max: 1, big: a + ' × ▢ = ' + b + ' × ' + a, why: 'Como el orden no cambia el producto, ' + a + ' × ' + b + ' = ' + b + ' × ' + a + '. Falta el ' + b + '.' }; }, p: G4P_CON },
+    { k: 'con-ab', s: 's3', t: function(){ return { q: 'En tus apuntes: «A × B = B × A». ¿Qué quiere decir?', a: 'Que si cambiamos el orden de los factores, el producto es el mismo', w: ['Que A y B son el mismo número', 'Que hay que sumar A y B', 'Que el producto cambia'], long: true, why: 'Quiere decir que el orden de los factores no altera el producto: 3 × 2 = 2 × 3 = 6.' }; }, p: G4P_CON },
+    /* ---- 4. Multiplicar por una cifra ---- */
+    { k: 'mc-sin', s: 's4', t: function(){ var b = ri(2, 3), a = b === 2 ? ri(1, 4) * 100 + ri(0, 4) * 10 + ri(1, 4) : ri(1, 3) * 100 + ri(0, 3) * 10 + ri(1, 3);
+      return { q: 'Calcula (sin llevadas):', n: a * b, max: 4, big: a + ' × ' + b, why: g4Pasos(a, b) }; }, p: G4P_COL },
+    { k: 'mc-llevar2', s: 's4', t: function(){ var a, b; do { a = ri(13, 98); b = ri(3, 9); } while ((a % 10) * b < 10);
+      return { q: 'Calcula:', n: a * b, max: 3, big: a + ' × ' + b, why: g4Pasos(a, b) }; }, p: G4P_COL },
+    { k: 'mc-llevar3', s: 's4', t: function(){ var a, b; do { a = ri(123, 789); b = ri(2, 9); } while (a % 10 === 0 || (a % 10) * b < 10 || a * b > 9999);
+      return { q: 'Calcula:', n: a * b, max: 4, big: a + ' × ' + b, why: g4Pasos(a, b) }; }, p: G4P_COL },
+    { k: 'mc-cero', s: 's4', t: function(){ var a = ri(12, 98) * 10, b = ri(3, 9); if (Math.random() < .4) a = ri(1, 9) * 100 + ri(1, 9);
+      return { q: 'Calcula (¡ojo con el cero!):', n: a * b, max: 4, big: a + ' × ' + b, why: g4Pasos(a, b) + ' Cero por cualquier número da cero.' }; },
+      p: ['Cero cajas de galletas no tienen ninguna galleta, da igual cuántas quepan en cada una.', 'Cualquier número por 0 da 0. Si arriba hay un 0, escribes 0 (más lo que te lleves, si te llevas algo).', '120 × 4: 0 × 4 = 0; 2 × 4 = 8; 1 × 4 = 4. Resultado: 480.'] },
+    { k: 'mc-llevo', s: 's4', t: function(){ var a, b; do { a = ri(3, 9); b = ri(3, 9); } while (a * b < 10 || a * b % 10 === Math.floor(a * b / 10));
+      var p = a * b, u = p % 10, d = Math.floor(p / 10);
+      return { q: 'Multiplicas las unidades: ' + a + ' × ' + b + ' = ' + p + '. ¿Qué haces?', a: 'Escribo ' + u + ' y me llevo ' + d, w: ['Escribo ' + d + ' y me llevo ' + u, 'Escribo ' + p + ' y no me llevo nada', 'Escribo ' + u + ' y no me llevo nada'], long: true, why: 'Se escriben las unidades (' + u + ') y se llevan las decenas (' + d + ') a la columna siguiente.' }; }, p: G4P_COL },
+    { k: 'mc-revisa', s: 's4', t: function(){ var a, b; do { a = ri(213, 689); b = ri(4, 9); } while ((a % 10) * b < 10 || Math.floor(a / 10) % 10 * b + Math.floor((a % 10) * b / 10) < 10 || a * b > 9999);
+      var p = a * b, bad = p + 200;
+      return { q: '¿Está bien esta multiplicación? ' + a + ' × ' + b + ' = ' + fN(bad), a: 'No, es ' + fN(p), w: ['Sí, está bien', 'No, es ' + fN(p + 100), 'No, es ' + fN(p - 100)], why: g4Pasos(a, b) + ' Se olvidó sumar bien una llevada.' }; },
+      p: ['Un buen carpintero mide dos veces antes de cortar. Tú puedes repasar tus cuentas.', 'Repasa columna a columna: multiplica, suma lo que te llevabas y comprueba qué escribes y qué te llevas. Las llevadas se suman después de multiplicar.', '57 × 5: 7 × 5 = 35, escribo 5 y me llevo 3; 5 × 5 = 25, más 3 = 28. Resultado: 285.'] },
+    /* ---- 5. Problemas ---- */
+    { k: 'pb4-grupos', s: 's5', t: function(){ var c = pick(G4COSAS), k = ri(3, 9), n = c[1] === 'ruedas' ? 4 : ri(12, 48);
+      return { q: 'Hay ' + k + ' ' + c[0] + ' con ' + n + ' ' + c[1] + ' en ' + c[2] + '. ¿' + (/as$/.test(c[1]) ? 'Cuántas ' : 'Cuántos ') + c[1] + ' hay en total?', n: n * k, max: 3, why: 'Son ' + k + ' grupos iguales de ' + n + ': ' + n + ' × ' + k + ' = ' + n * k + '.' }; },
+      p: ['Cuando hay grupos iguales, multiplicar es más rápido que sumar uno a uno.', 'Busca cuántos grupos hay y cuántas cosas tiene cada grupo. Multiplica las dos cantidades.', '4 bolsas con 10 canicas cada una: 10 × 4 = 40 canicas.'] },
+    { k: 'pb4-elige', s: 's5', t: function(){ var c = pick(G4COSAS.slice(0, 5)), k = ri(3, 8), n = ri(10, 25);
+      return { q: 'Hay ' + k + ' ' + c[0] + ' con ' + n + ' ' + c[1] + ' en ' + c[2] + '. ¿Qué operación calcula el total?', a: n + ' × ' + k, w: [n + ' + ' + k, n + ' − ' + k, (n + k) + ' × ' + k], why: 'Son grupos iguales: se multiplica. ' + n + ' × ' + k + ' = ' + n * k + '.' }; },
+      p: ['«En cada», «cada uno», «veces»… son pistas de que hay grupos iguales.', 'Si todos los grupos tienen lo mismo, la operación es una multiplicación: lo que hay en cada grupo × el número de grupos.', '5 coches con 4 ruedas cada uno: 4 × 5 = 20 ruedas.'] },
+    { k: 'pb4-dos', s: 's5', t: function(){ var n = ri(3, 5), pr = ri(6, 15), pago = n * pr < 45 ? 50 : 100, r = pago - n * pr;
+      return { q: 'Compro ' + n + ' cuentos de ' + pr + ' € cada uno y pago con un billete de ' + pago + ' €. ¿Cuánto me devuelven?', n: r, max: 2, why: 'Primero lo que cuestan: ' + pr + ' × ' + n + ' = ' + n * pr + ' €. Después: ' + pago + ' − ' + n * pr + ' = ' + r + ' €.' }; },
+      p: ['Primero averigua cuánto gastas y después lo que te sobra.', 'Problema de dos operaciones: primero multiplicas para saber el precio de todo y después restas del dinero que das.', '2 helados de 3 €, pago con 10 €: 3 × 2 = 6 y 10 − 6 = 4 €.'] },
+    { k: 'pb4-dias', s: 's5', t: function(){ var n = ri(12, 35), d = 7;
+      return { q: 'Leo ' + n + ' páginas cada día. ¿Cuántas páginas leo en una semana?', n: n * d, max: 3, why: 'Una semana tiene 7 días: ' + n + ' × 7 = ' + n * d + ' páginas.' }; },
+      p: ['Hay datos escondidos: una semana tiene 7 días, una docena son 12 cosas.', 'Si cada día haces lo mismo, multiplica lo de un día por el número de días.', '10 minutos cada día durante 5 días: 10 × 5 = 50 minutos.'] },
+    /* ---- 6. Tablas ---- */
+    { k: 'tab-res', s: 's6', t: function(){ var a = ri(2, 9), b = ri(2, 9);
+      return { q: 'Calcula:', n: a * b, max: 2, big: a + ' × ' + b, why: 'En la tabla del ' + a + ': ' + a + ' × ' + b + ' = ' + a * b + '.' }; }, p: G4P_TAB },
+    { k: 'tab-hueco', s: 's6', t: function(){ var a = ri(2, 9), b = ri(2, 9);
+      return { q: '¿Qué número falta?', n: a, max: 1, big: '▢ × ' + b + ' = ' + a * b, why: a + ' × ' + b + ' = ' + a * b + '. Falta el ' + a + '.' }; }, p: G4P_TAB },
+    { k: 'tab-doble', s: 's6', t: function(){ var n = ri(11, 49);
+      return { q: 'Multiplicar por 2 es lo mismo que…', a: 'Calcular el doble', w: ['Calcular la mitad', 'Sumar 2', 'Restar 2'], why: 'Multiplicar por 2 es calcular el doble: ' + n + ' × 2 = ' + n + ' + ' + n + ' = ' + n * 2 + '.' }; }, p: G4P_TAB }
+  ];
+  function g4Gens(s){ return T4B.filter(function(e){ return e.s === s; }).map(function(e){ return function(){
+    for (var g = 0; g < 10; g++){ var o = e.t(); if (!o) continue; var ex = {}; ['big', 'long', 'svg', 'max'].forEach(function(k){ if (o[k] != null) ex[k] = o[k]; });
+      var q = o.n != null ? num(o.q, o.n, o.why, ex) : choice(o.q, o.a, o.w, o.why, ex); q.key = e.k + '|' + o.q + '|' + (o.big || '') + '|' + (o.svg || '') + '|' + (o.n != null ? o.n : o.a); return q; }
+  }; }); }
+  var GT4S = g4Gens('s1'), GT4T = g4Gens('s2'), GT4C = g4Gens('s3'), GT4M = g4Gens('s4'), GT4P = g4Gens('s5'), GT4B = g4Gens('s6');
+
   /* Para añadir un tema nuevo: otro objeto en esta lista, con sus secciones y generadores. */
   var TEMAS = [
     { id: 't1', name: 'Tema 1', title: 'Números de 3 y 4 cifras, años, ordinales, meses, aproximaciones y problemas', secs: [
@@ -1207,6 +1307,14 @@
       { id: 's6', name: 'Simetría y traslación', desc: 'Eje de simetría y mover figuras', gens: GT3Y },
       { id: 's7', name: 'Gráficos lineales', desc: 'Leer gráficos de líneas', gens: GT3G },
       { id: 's8', name: 'Cálculo mental', desc: 'Cuánto falta para 10 y 20 · sumar decenas', gens: GT3M }
+    ] },
+    { id: 't4', name: 'Tema 4', title: 'La multiplicación', secs: [
+      { id: 's1', name: 'Sumar o multiplicar', desc: 'Sumas de números iguales y multiplicaciones', gens: GT4S },
+      { id: 's2', name: 'Factores y producto', desc: 'Los términos de la multiplicación', gens: GT4T },
+      { id: 's3', name: 'El orden de los factores', desc: 'A × B = B × A', gens: GT4C },
+      { id: 's4', name: 'Multiplicar por una cifra', desc: 'Sin llevar, llevando y con ceros', gens: GT4M },
+      { id: 's5', name: 'Problemas de multiplicar', desc: 'Grupos iguales y dos operaciones', gens: GT4P },
+      { id: 's6', name: 'Las tablas', desc: 'Tablas del 2 al 9 y el doble', gens: GT4B }
     ] }
   ];
   /* ================= Lengua · Tema 1 ================= */
@@ -1589,7 +1697,7 @@
     return s + '</svg>';
   }
   /* para el apartado de estudio: ['fig', 'huesos'] dibuja el cuerpo con los nombres */
-  function cfigStudy(key){ return key === 'emociones' ? cfigFaces() : key.indexOf('geo-') === 0 ? g3Fig(key.slice(4)) : key.indexOf('ani-') === 0 ? aFigLabeled(key.slice(4)) : cfigLabeled(key); }
+  function cfigStudy(key){ return key === 'emociones' ? cfigFaces() : key.indexOf('geo-') === 0 ? g3Fig(key.slice(4)) : key.indexOf('mul-') === 0 ? g4Fig(key.slice(4)) : key.indexOf('ani-') === 0 ? aFigLabeled(key.slice(4)) : cfigLabeled(key); }
   /* ================= Ciencias · Tema 1: Las personas ================= */
   function cWr(right, pool, n){ return shuffle(pool.filter(function(x){ return x !== right; })).slice(0, n || 3); }
   function cap(s){ return s.charAt(0).toUpperCase() + s.slice(1); }
@@ -3512,6 +3620,87 @@
         ['p', 'Para comparar dos ángulos, se ponen uno **encima** del otro, con los vértices juntos: es mayor el que está más abierto.'],
         ['p', '**Laboratorio de problemas**: si las frases de un problema están desordenadas, primero va lo que pasa y al final la **pregunta**.'],
         ['p', '**Cálculo mental**: para llegar a 10 o a 20, piensa cuánto falta (a 16 le faltan **4** para 20). Para sumar decenas, solo cambian las decenas: 163 + 20 = **183** y 287 + 30 = **317**.']
+      ] }
+    ] },
+    'mates-t4': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Mates del tema 4: la multiplicación. Son 6 sesiones cortitas: haz una cada día y en orden. Haz las cuentas de los ejemplos en un papel de cuadritos, contesta las preguntas de «¡Ahora tú!» y luego practica.', parts: [
+      { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · Multiplicar es sumar números iguales', time: '15 min', goal: 'Pasar una suma de números iguales a multiplicación y una multiplicación a suma.',
+        words: [['multiplicar', 'sumar el mismo número varias veces'], ['veces', '4 × 5 son «5 veces 4»'], ['×', 'el signo de multiplicar; se lee «por»']],
+        b: [
+        ['p', 'Cuando sumamos **el mismo número** varias veces, podemos escribirlo más corto con una **multiplicación**.'],
+        ['fig', 'mul-grupos'],
+        ['ex', '3 platos con 4 fresas: 4 + 4 + 4 = 12 → **4 × 3 = 12**'],
+        ['p', 'Como en tus apuntes (página 52): primero la suma y después la multiplicación.'],
+        ['calc', '4 + 4 + 4 + 4 + 4 = 20  (suma)\n4 × 5 = 20             (multiplicación)\n\n7 + 7 + 7 + 7 = 28      (suma)\n7 × 4 = 28             (multiplicación)\n\n9 + 9 + 9 = 27          (suma)\n9 × 3 = 27             (multiplicación)'],
+        ['p', 'Y al revés: para escribir una multiplicación como suma, **repite el primer número** tantas veces como dice el segundo.'],
+        ['calc', '8 × 2 = 8 + 8 = 16\n3 × 7 = 3 + 3 + 3 + 3 + 3 + 3 + 3 = 21\n6 × 4 = 6 + 6 + 6 + 6 = 24'],
+        ['oops', '¡Cuidado! 8 × 2 **no** es 8 + 2. Fíjate: 8 + 2 = 10, pero 8 × 2 = 16. La suma tiene que dar lo mismo que la multiplicación: 8 × 2 son «2 veces 8», o sea, **8 + 8**.'],
+        ['trick', 'Lee el × como «**veces**»: 6 × 4 → «4 veces 6» → 6 + 6 + 6 + 6.'],
+        ['tip', 'Solo se puede pasar a multiplicación si **todos los sumandos son iguales**: 5 + 5 + 5 sí; 5 + 3 + 5 no.'],
+        ['try', ['Escribe como multiplicación: 6 + 6 + 6 + 6 + 6', '6 × 5 = 30.']],
+        ['try', ['Escribe como suma: 9 × 2', '9 + 9 = 18 (¡no 9 + 2!).']]
+      ] },
+      { sec: 'p2', secs: ['s2', 's3'], title: 'Sesión 2 · Factores, producto y el orden', time: '15 min', goal: 'Saber cómo se llaman los términos de la multiplicación y que el orden de los factores no altera el producto.',
+        words: [['factores', 'los números que se multiplican'], ['producto', 'el resultado de la multiplicación'], ['el orden de los factores no altera el producto', 'A × B = B × A']],
+        b: [
+        ['p', 'Como en tus apuntes, cada número de la multiplicación tiene su nombre:'],
+        ['calc', '   25  → factor\n×   4  → factor\n─────\n  100  → producto'],
+        ['list', ['**Factores**: los números que se multiplican.', '**Producto**: el resultado.']],
+        ['p', '**El orden de los factores no altera el producto.** Es decir: **A × B = B × A**.'],
+        ['ex', '3 × 2 = 6 y 2 × 3 = 6. Da lo mismo poner 2 filas de 3 sillas que 3 filas de 2.'],
+        ['trick', 'Usa este truco para calcular más fácil: 2 × 9 es lo mismo que 9 × 2, y la tabla del 2 es muy fácil: 18.'],
+        ['oops', 'En la suma el resultado se llama «suma» o «total»; en la resta, «diferencia»; y en la multiplicación, **producto**.'],
+        ['try', ['En 7 × 6 = 42, ¿cómo se llama el 42?', 'Producto.']],
+        ['try', ['¿Qué número falta? 5 × ▢ = 8 × 5', '8, porque el orden de los factores no altera el producto.']]
+      ] },
+      { sec: 'p3', secs: ['s6', 's4'], title: 'Sesión 3 · Tablas y multiplicar sin llevar', time: '20 min', goal: 'Repasar las tablas y multiplicar números de 2 y 3 cifras por una cifra, sin llevadas.',
+        words: [['tabla', 'los resultados de multiplicar un número del 1 al 10'], ['doble', 'multiplicar por 2'], ['triple', 'multiplicar por 3']],
+        b: [
+        ['p', 'Para multiplicar números grandes, primero hay que saberse **las tablas**. Repasa en voz alta las del 6, 7, 8 y 9, que son las más difíciles.'],
+        ['trick', 'La tabla del 9: los dedos. Baja el dedo número 3: quedan 2 dedos a la izquierda y 7 a la derecha → 9 × 3 = **27**.'],
+        ['p', 'Para multiplicar en columna, el número pequeño va **debajo de las unidades**. Se empieza siempre por la **derecha**: unidades, decenas y centenas.'],
+        ['calc', '   213\n×    3\n─────\n   639'],
+        ['ex', 'Unidades: 3 × 3 = 9.\nDecenas: 1 × 3 = 3.\nCentenas: 2 × 3 = 6.\nResultado: **639**.'],
+        ['tip', 'Multiplicar por 2 es calcular el **doble**: 34 × 2 = 34 + 34 = 68.'],
+        ['try', ['Calcula: 32 × 3', '96.']],
+        ['try', ['Calcula: 421 × 2', '842.']]
+      ] },
+      { sec: 'p4', secs: ['s4'], title: 'Sesión 4 · Multiplicar llevando', time: '25 min', goal: 'Multiplicar por una cifra cuando hay llevadas, también con ceros.',
+        words: [['llevarse', 'si al multiplicar sale 10 o más, escribes las unidades y te llevas las decenas'], ['la llevada', 'se suma DESPUÉS de multiplicar la cifra siguiente']],
+        b: [
+        ['p', 'Si al multiplicar una columna sale **10 o más**, escribes las **unidades** y **te llevas las decenas**. Lo que te llevas se suma **después** de multiplicar la siguiente cifra. Escríbelo pequeñito arriba, como en tu cuaderno.'],
+        ['calc', '   ¹\n   236\n×    2\n─────\n   472'],
+        ['ex', 'Unidades: 6 × 2 = 12 → escribo 2 y me llevo 1.\nDecenas: 3 × 2 = 6, más 1 = 7.\nCentenas: 2 × 2 = 4.\nResultado: **472** ✔'],
+        ['p', 'Más ejemplos de tus apuntes, todos bien hechos: 372 × 3 = **1.116** · 87 × 6 = **522** · 48 × 7 = **336** · 56 × 9 = **504** · 439 × 4 = **1.756**.'],
+        ['p', '**Con un cero arriba**: cero por cualquier número da **cero**. Solo se escribe lo que te llevabas (si te llevabas algo).'],
+        ['calc', '   390\n×    8\n─────\n 3.120'],
+        ['ex', 'Unidades: 0 × 8 = **0** → escribo 0.\nDecenas: 9 × 8 = 72 → escribo 2 y me llevo 7.\nCentenas: 3 × 8 = 24, más 7 = 31.\nResultado: **3.120**.'],
+        ['oops', 'En tus apuntes pusiste 3.128. Fíjate en las unidades: 0 × 8 = **0**, no 8. ¡El cero por cualquier número siempre da cero!'],
+        ['calc', '   ³ ³\n   567\n×    5\n─────\n 2.835'],
+        ['ex', 'Unidades: 7 × 5 = 35 → escribo 5 y me llevo 3.\nDecenas: 6 × 5 = 30, más 3 = 33 → escribo 3 y me llevo 3.\nCentenas: 5 × 5 = 25, más 3 = **28**.\nResultado: **2.835**.'],
+        ['oops', 'En tus apuntes pusiste 3.035. Las llevadas estaban bien (3 y 3), pero en las centenas 5 × 5 = 25, más 3, da **28**, no 30. Repasa siempre el último paso.'],
+        ['trick', 'Orden mágico: **multiplico, sumo lo que llevo, escribo, me llevo**. Y tacha la llevada cuando ya la hayas usado.'],
+        ['try', ['Calcula: 64 × 7', '448. 4 × 7 = 28, escribo 8 y me llevo 2; 6 × 7 = 42, más 2 = 44.']],
+        ['try', ['Calcula: 508 × 6', '3.048. 8 × 6 = 48, escribo 8 y me llevo 4; 0 × 6 = 0, más 4 = 4; 5 × 6 = 30.']],
+        ['try', ['Calcula: 345 × 8', '2.760. 5 × 8 = 40, escribo 0 y me llevo 4; 4 × 8 = 32 + 4 = 36, escribo 6 y me llevo 3; 3 × 8 = 24 + 3 = 27.']]
+      ] },
+      { sec: 'p5', secs: ['s5'], title: 'Sesión 5 · Problemas de multiplicar', time: '20 min', goal: 'Saber cuándo un problema se resuelve multiplicando y resolver problemas de una y de dos operaciones.',
+        words: [['grupos iguales', 'todos los grupos tienen la misma cantidad: se multiplica'], ['palabras pista', '«cada», «en cada uno», «veces», «el doble»']],
+        b: [
+        ['p', 'Un problema se resuelve **multiplicando** cuando hay **grupos iguales**: cajas, bolsas, filas o días con la misma cantidad cada uno.'],
+        ['ex', 'En una caja hay 24 lápices. ¿Cuántos lápices hay en 6 cajas?\n**Datos**: 24 lápices en cada caja, 6 cajas.\n**Operación**: 24 × 6 = 144.\n**Solución**: Hay 144 lápices.'],
+        ['trick', 'Palabras pista: «**cada**», «en cada uno», «**veces**», «el doble», «el triple» → **multiplicación**.'],
+        ['p', 'Algunos problemas tienen **dos operaciones**, como en el tema 3: primero multiplicas y después sumas o restas.'],
+        ['ex', 'Compro 3 cuentos de 12 € y pago con 50 €. ¿Cuánto me devuelven?\n1.ª operación: 12 × 3 = 36 €.\n2.ª operación: 50 − 36 = 14 €.\n**Solución**: Me devuelven 14 €.'],
+        ['oops', 'Busca los datos escondidos: una **semana** tiene 7 días, una **docena** son 12 y un coche tiene 4 ruedas.'],
+        ['try', ['Un autobús tiene 52 asientos. ¿Cuántos asientos hay en 4 autobuses?', '52 × 4 = 208 asientos.']],
+        ['try', ['Leo 15 páginas cada día. ¿Cuántas leo en una semana?', '15 × 7 = 105 páginas.']]
+      ] },
+      { sec: 'p7', secs: [], modo: true, title: 'Sesión 6 · Repaso final', time: '20 min', goal: 'Comprobar que lo sabes todo y hacer el MODO EXAMEN.',
+        b: [
+        ['p', 'Antes del MODO EXAMEN, repasa esta lista. Si dudas en algo, vuelve a esa sesión:'],
+        ['list', ['¿Sé pasar una suma de números iguales a multiplicación, y al revés? → Sesión 1', '¿Sé qué son los factores y el producto, y que el orden no altera el producto? → Sesión 2', '¿Me sé las tablas y multiplico sin llevar? → Sesión 3', '¿Multiplico llevando, también con ceros? → Sesión 4', '¿Sé cuándo un problema es de multiplicar? → Sesión 5']],
+        ['trick', 'En el examen, haz las multiplicaciones en un papel de cuadritos, con las llevadas pequeñitas arriba, y repasa cada columna al terminar.'],
+        ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas sacadas de tus apuntes, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
       ] }
     ] },
     'ciencias-c1': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Ciencias del tema 1: tu cuerpo por fuera y por dentro, cómo funciona, cómo cambia y cómo cuidarlo. Son 8 sesiones cortitas: haz una cada día y en orden. Mira bien los dibujos, contesta las preguntas de «¡Ahora tú!» y luego practica. En la barra de palabras clave puedes buscar qué significa cada palabra importante.', parts: [
@@ -6317,6 +6506,8 @@
   MODO['mates-t2'] = MODO['mates-t2'].filter(function(e){ return M2_BOOK.indexOf(e.k) === -1; });
   /* ---- Tema 3: el examen se basa en los apuntes; lo que solo sale en el libro queda en «Extra» ---- */
   MODO['mates-t3'] = T3B.filter(function(e){ return M3_BOOK.indexOf(e.k) === -1; });
+  /* ---- Tema 4: todo sale de los apuntes ---- */
+  MODO['mates-t4'] = T4B;
   /* señales dibujadas para Lengua: peligro (triángulo con borde rojo), prohibido (círculo con borde rojo) e información (rectángulo azul) */
   function mSign(kind, v){
     var s = '<svg viewBox="0 0 120 120" role="img" aria-label="Señal de tráfico" class="sign">', k = '#1E2433';
