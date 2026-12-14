@@ -1535,6 +1535,155 @@
     ], function(t){ return q3(t[0], t[1], t[2], t[3], 'ggt' + t[0], { long: true }); })
   ];
 
+
+  /* ================= Lengua · Tema 3: polisémicas, sonidos y letras, orden alfabético, sonido J, retahílas ================= */
+  /* palabras polisémicas: [palabra, [frase, significado], [frase, significado]] */
+  var L3POL = [
+    ['planta', ['Mi amigo vive en la quinta planta.', 'piso de un edificio'], ['Riego la planta todos los días.', 'ser vivo con raíz, tallo y hojas']],
+    ['carta', ['Escribí una carta a mi abuela.', 'mensaje escrito que se envía'], ['Saca una carta de la baraja.', 'naipe para jugar']],
+    ['hoja', ['Se cayó una hoja del árbol.', 'parte verde de una planta'], ['Escribe tu nombre en la hoja.', 'trozo de papel']],
+    ['capa', ['El mago lleva una capa negra.', 'prenda sin mangas que cuelga de los hombros'], ['La pared necesita otra capa de pintura.', 'lo que cubre algo por encima']],
+    ['muñeca', ['Ayer me torcí la muñeca.', 'parte del cuerpo que une la mano y el brazo'], ['Mi prima juega con su muñeca.', 'juguete con forma de persona']],
+    ['entrada', ['Había una luz en la entrada de la cueva.', 'lugar por donde se entra'], ['Compramos la entrada del cine.', 'billete para entrar a un espectáculo']],
+    ['banco', ['Me senté en un banco del parque.', 'asiento largo para varias personas'], ['Mi padre fue al banco a sacar dinero.', 'lugar donde se guarda el dinero']],
+    ['ratón', ['El gato persigue a un ratón.', 'animal pequeño de cola larga'], ['Muevo el ratón del ordenador.', 'aparato para mover la flecha en la pantalla']],
+    ['cola', ['El perro mueve la cola.', 'parte final del cuerpo de algunos animales'], ['Hicimos cola para entrar al museo.', 'fila de personas que esperan']],
+    ['pila', ['El mando necesita una pila nueva.', 'objeto que da electricidad'], ['Hay una pila de libros en la mesa.', 'montón de cosas, unas encima de otras']],
+    ['sierra', ['Fuimos de excursión a la sierra.', 'grupo de montañas'], ['El carpintero corta la madera con una sierra.', 'herramienta para cortar']],
+    ['copa', ['Un pájaro canta en la copa del árbol.', 'parte de arriba de un árbol'], ['El equipo ganó la copa.', 'trofeo que se da al ganador']],
+    ['pico', ['El pájaro abre el pico.', 'boca dura de las aves'], ['Subimos hasta el pico de la montaña.', 'parte más alta de una montaña']],
+    ['estrella', ['Por la noche veo una estrella en el cielo.', 'astro que brilla en el cielo'], ['Esa cantante es una estrella.', 'persona muy famosa']]
+  ];
+  /* sonido J */
+  var L3JE = ['jersey', 'tijeras', 'traje', 'garaje', 'viaje', 'mensaje', 'jefe', 'mejilla', 'cojín', 'jirafa', 'conserje', 'patinaje', 'equipaje', 'tejido', 'brebaje', 'montaje', 'crujiente', 'jinete', 'ejemplo', 'ajedrez', 'paisaje', 'mujeres'];
+  var L3GE = ['gente', 'gigante', 'girasol', 'mágico', 'página', 'recogedor', 'colegio', 'genio', 'general', 'gemela', 'gesto', 'imagen', 'origen', 'agenda', 'gelatina', 'vegetales', 'escoger', 'agitar', 'generosa', 'elegir', 'gimnasia', 'energía'];
+  var L3JA = ['jardín', 'trabajo', 'justo', 'baraja', 'rojiza', 'junto', 'bajo', 'ojo', 'joya', 'jugar', 'caja', 'hoja', 'jamón', 'pájaro', 'naranja', 'abeja'];
+  var L3GSUAVE = ['gato', 'goma', 'guante', 'gota', 'algodón', 'elegante', 'lago', 'amigo', 'gusano', 'tortuga', 'regalo', 'pulga'];
+  var L3SIL = [['ji', 'ra', 'fa'], ['ge', 'ne', 'ral'], ['ru', 'gi', 'do'], ['men', 'sa', 'je'], ['gi', 'gan', 'te'], ['ti', 'je', 'ras'], ['co', 'le', 'gio'], ['má', 'gi', 'co'], ['pá', 'gi', 'na'], ['ji', 'ne', 'te'], ['ge', 'la', 'ti', 'na'], ['ca', 'je', 'ro']];
+  /* busca dónde va la letra del sonido J: devuelve el índice (j o g delante de e, i; j delante de a, o, u) */
+  function l3Spot(w, g){ var re = g === 'ge' ? /g(?=[eéií])/ : g === 'je' ? /j(?=[eéií])/ : /j/; var m = re.exec(w); return m ? m.index : -1; }
+  function l3Hueco(w, i){ return w.slice(0, i) + '▢' + w.slice(i + 1); }
+  function l3Swap(w, i){ return w.slice(0, i) + (w[i] === 'j' ? 'g' : 'j') + w.slice(i + 1); }
+  /* sonidos y letras */
+  var L3H = ['hada', 'cohete', 'helicóptero', 'hoja', 'búho', 'hielo', 'huevo', 'hormiga', 'ahora', 'humo'];
+  var L3NOH = ['amistad', 'paraguas', 'mesa', 'lápiz', 'cometa', 'pelota', 'ventana', 'tomate', 'camino', 'nube'];
+  var L3DIF = [['cabra', 'cebra', 'c'], ['goma', 'gema', 'g'], ['casa', 'cena', 'c'], ['gato', 'gente', 'g'], ['cola', 'cielo', 'c'], ['gota', 'girasol', 'g'], ['caja', 'ceja', 'c'], ['cuna', 'cine', 'c'], ['gusano', 'gigante', 'g']];
+  /* abecedario */
+  var L3ABC = 'abcdefghijklmnñopqrstuvwxyz'.split('');
+  var L3NOM = [['Ana', 'Asier', 'Amelia', 'Alba', 'Adrián', 'Aitana'], ['Lucía', 'Laura', 'Leo', 'Lola', 'Lidia'], ['Sara', 'Sergio', 'Silvia', 'Sofía', 'Susana'], ['Raúl', 'Rebeca', 'Rita', 'Rosa', 'Rubén']];
+  var L3TER = [['cabra', 'caja', 'cama', 'casa', 'calor', 'canica', 'cadena'], ['pato', 'pala', 'papel', 'paraguas', 'pasta', 'pavo'], ['mono', 'moto', 'mosca', 'mochila', 'mora', 'molino']];
+  var L3PRI = ['árbol', 'barco', 'casa', 'dado', 'elefante', 'foca', 'gato', 'huevo', 'isla', 'jirafa', 'koala', 'luna', 'mesa', 'nube', 'oso', 'pez', 'queso', 'rana', 'sol', 'tren', 'uva', 'vaca', 'yate', 'zapato'];
+  function l3Cmp(a, b){ return a.localeCompare(b, 'es'); }
+  function l3Orden(list){ var right = list.slice().sort(l3Cmp), r = right.join(', '), w = [];
+    for (var g = 0; g < 40 && w.length < 3; g++){ var s = shuffle(list).join(', '); if (s !== r && w.indexOf(s) === -1) w.push(s); }
+    return { a: r, w: w }; }
+  /* retahílas inventadas (cada verso se engancha con el anterior) y poemas que no lo son */
+  var L3RET = [
+    ['El bosque tiene un árbol,', 'el árbol tiene una rama,', 'la rama tiene un nido,', 'el nido tiene un pájaro.'],
+    ['La casa tiene una puerta,', 'la puerta tiene una llave,', 'la llave tiene un llavero,', 'el llavero tiene un osito.'],
+    ['El mar tiene una isla,', 'la isla tiene una playa,', 'la playa tiene un castillo,', 'el castillo tiene una bandera.'],
+    ['Mi mochila tiene un estuche,', 'el estuche tiene un lápiz,', 'el lápiz tiene una goma,', 'la goma tiene una estrella.'],
+    ['El cielo tiene una nube,', 'la nube tiene una gota,', 'la gota cae en una flor,', 'la flor tiene una abeja.']
+  ];
+  var L3NORET = ['El sol sale por la mañana, / la luna sale por la noche, / las estrellas brillan mucho / y yo me voy a dormir.',
+    'Me gusta mucho el verano, / jugar en la playa con mi hermano, / comer un helado de fresa / y merendar en la mesa.',
+    'El gato duerme en el sofá, / el perro juega en el jardín, / el pez nada en su pecera / y el loro canta sin fin.'];
+  function l3Ult(v){ var m = v.replace(/[.,;:!¡?¿]/g, '').trim().split(/\s+/); return m[m.length - 1]; }
+  /* programa de una fiesta solidaria (inventado) */
+  var L3FIE = { nom: ['Corazones solidarios', 'Manos amigas', 'Diversolidaridad', 'Fiesta de la amistad'], dia: ['sábado, 7 de marzo', 'viernes, 12 de junio', 'domingo, 3 de mayo', 'sábado, 18 de abril'],
+    act: ['Juegos en el patio', 'Pintacaras', 'Concurso de bailes', 'Teatro de títeres', 'Carrera de sacos', 'Merienda familiar', 'Taller de pulseras', 'Mercadillo de libros'],
+    para: ['comprar libros para la biblioteca', 'ayudar a un refugio de animales', 'comprar juguetes para el hospital', 'plantar árboles en el parque'], lugar: ['el patio del colegio', 'el parque del barrio', 'el polideportivo'] };
+  function l3Fiesta(){ var f = { nom: pick(L3FIE.nom), dia: pick(L3FIE.dia), act: shuffle(L3FIE.act).slice(0, 4), para: pick(L3FIE.para), lugar: pick(L3FIE.lugar), h0: ri(9, 11) };
+    f.horas = f.act.map(function(_, i){ return (f.h0 + i) + ':00'; }); f.fin = (f.h0 + 4) + ':00'; return f; }
+  function l3FieSvg(f){
+    var T = function(x, y, t, s, c, w, a){ return '<text x="' + x + '" y="' + y + '" font-size="' + s + '" font-weight="' + (w || 800) + '" fill="' + (c || '#1E2433') + '" text-anchor="' + (a || 'middle') + '" font-family="Nunito, Arial, sans-serif">' + t + '</text>'; };
+    var s = '<rect x="4" y="4" width="312" height="252" rx="16" fill="#FFF8E1" stroke="#E39B00" stroke-width="3"/>';
+    var cols = ['#E0453A', '#2A6FDB', '#22A05A', '#E39B00', '#8A4FD8', '#E0453A', '#2A6FDB', '#22A05A'];
+    s += '<path d="M14 14 Q160 40 306 14" fill="none" stroke="#8A96A8" stroke-width="1.5"/>';
+    for (var i = 0; i < 8; i++){ var x = 24 + i * 38, y = 14 + Math.sin(Math.PI * (x - 14) / 292) * 13; s += '<path d="M' + (x - 8) + ' ' + y + ' L' + (x + 8) + ' ' + y + ' L' + x + ' ' + (y + 16) + ' Z" fill="' + cols[i] + '"/>'; }
+    s += T(160, 62, 'Gran fiesta', 13, '#6B7A90', 700) + T(160, 84, f.nom, 19, '#C2410C') + T(160, 104, f.dia + ' · ' + f.lugar, 11.5, '#1E2433', 700);
+    s += T(160, 120, 'De ' + f.horas[0] + ' a ' + f.fin, 11.5, '#1F7A3A', 800);
+    f.act.forEach(function(a, k){ s += T(40, 144 + k * 19, f.horas[k], 13, '#2A6FDB', 800, 'start') + T(92, 144 + k * 19, a, 13, '#1E2433', 700, 'start'); });
+    s += T(160, 232, 'Lo que se recaude será para', 11, '#4A5568', 700) + T(160, 247, f.para + '.', 11, '#4A5568', 800);
+    return '<svg viewBox="0 0 320 260" class="iscene g3prot" role="img" aria-label="Programa de la fiesta ' + f.nom + '">' + s + '</svg>';
+  }
+  var L3P_POL = ['Una palabra polisémica es como una persona con varios trabajos: es la misma, pero hace cosas distintas según dónde esté.', 'Las palabras polisémicas tienen más de un significado. Para saber cuál es, mira la frase en la que están.', '«Hoja» puede ser la de un árbol o la de un cuaderno.'];
+  var L3P_SON = ['Los sonidos son lo que oyes cuando alguien habla; las letras son los dibujitos que usamos para escribir esos sonidos.', 'Al hablar pronunciamos sonidos (vocales y consonantes). Al escribir los representamos con letras. Normalmente cada letra es un sonido, pero hay letras con varios sonidos y la h no suena.', 'La c de «casa» y la c de «cena» se escriben igual pero suenan distinto.'];
+  var L3P_ABC = ['El abecedario es como una fila del cole: cada letra tiene su sitio y siempre va en el mismo orden.', 'Para ordenar palabras se mira la primera letra. Si es igual, la segunda. Si también es igual, la tercera, y así.', 'Alba, Amelia, Ana, Asier: empiezan todas por A, así que se ordenan por la segunda letra (l, m, n, s).'];
+  var L3P_J = ['El sonido J es como un disfraz: con a, o, u siempre se viste de j; con e, i a veces se viste de j y a veces de g.', 'El sonido J se escribe con j delante de a, o, u (jardín, trabajo, justo). Delante de e, i, unas veces con j (mejilla, jirafa) y otras con g (página, gigante).', 'Si dudas con je, ji, ge, gi, piensa en otra palabra de la familia o búscala en el diccionario.'];
+  var L3P_RET = ['Una retahíla es como una cadena: cada eslabón se engancha al anterior.', 'Una retahíla es un poema en el que la última palabra (o las últimas) de un verso se repite en el siguiente, como si estuvieran encadenados.', 'La casa tiene una puerta, / la puerta tiene una llave: «puerta» engancha los dos versos.'];
+  var L3B = [
+    /* ---- 1. Palabras polisémicas ---- */
+    { k: 'pol-def', s: 's1', q: '¿Qué son las palabras polisémicas?', a: 'Las que tienen más de un significado', w: ['Las que significan lo mismo que otra', 'Las que significan lo contrario de otra', 'Las que tienen muchas letras'], long: true, why: 'Las palabras polisémicas tienen más de un significado, como «hoja» (de un árbol o de papel).', p: L3P_POL },
+    { k: 'pol-frase', s: 's1', t: function(){ var it = pick(L3POL), i = ri(1, 2), o = 3 - i, x; do { x = pick(L3POL); } while (x === it);
+      return { q: '¿Qué significa «' + it[0] + '» en esta frase?', say: it[i][0], a: it[i][1], w: [it[o][1], x[ri(1, 2)][1]], long: true, why: 'Aquí «' + it[0] + '» es ' + it[i][1] + '. También puede ser ' + it[o][1] + ': es una palabra polisémica.' }; }, p: L3P_POL },
+    { k: 'pol-palabra', s: 's1', t: function(){ var it = pick(L3POL), ws = shuffle(L3POL.filter(function(x){ return x !== it; })).slice(0, 3).map(function(x){ return x[0]; });
+      return { q: '¿Qué palabra puede ser «' + it[1][1] + '» y también «' + it[2][1] + '»?', a: it[0], w: ws, why: '«' + it[0] + '» tiene los dos significados: ' + it[1][0] + ' / ' + it[2][0] }; }, p: L3P_POL },
+    { k: 'pol-cual', s: 's1', t: function(){ var it = pick(L3POL), i = ri(1, 2), o = 3 - i;
+      return { q: '¿En qué frase «' + it[0] + '» significa «' + it[i][1] + '»?', a: it[i][0], w: [it[o][0]], long: true, why: 'En «' + it[i][0] + '» significa ' + it[i][1] + '. En la otra frase significa ' + it[o][1] + '.' }; }, p: L3P_POL },
+    /* ---- 2. Sonidos y letras ---- */
+    { k: 'son-def', s: 's2', q: 'Al hablar pronunciamos ▢ y al escribir los representamos con ▢.', a: 'sonidos · letras', w: ['letras · sonidos', 'palabras · dibujos', 'vocales · números'], why: 'Al hablar pronunciamos sonidos. Al escribir, los representamos con letras.', p: L3P_SON },
+    { k: 'son-vocal', s: 's2', q: '¿Cuáles son los sonidos vocales?', a: 'a, e, i, o, u', w: ['b, c, d, f', 'a, b, c, d', 'm, n, ñ, p'], why: 'Las vocales son a, e, i, o, u. Los demás sonidos son consonantes.', p: L3P_SON },
+    { k: 'son-abc', s: 's2', q: 'El conjunto de las letras de una lengua se llama…', a: 'abecedario o alfabeto', w: ['diccionario', 'vocabulario', 'sílaba'], why: 'El conjunto de las letras de una lengua es el abecedario o alfabeto.', p: L3P_SON },
+    { k: 'son-dif', s: 's2', t: function(){ var it = pick(L3DIF), L = it[2] === 'c' ? ['La c', 'La a', 'La b', 'La r'] : ['La g', 'La m', 'La a', 'La o'];
+      return { q: 'En «' + it[0] + '» y «' + it[1] + '», ¿qué letra se escribe igual pero suena diferente?', a: 'La ' + it[2], w: L, why: 'La ' + it[2] + ' de «' + it[0] + '» no suena igual que la de «' + it[1] + '». ' + (it[2] === 'c' ? 'Con a, o, u suena K; con e, i suena Z.' : 'Con a, o, u suena suave; con e, i suena como la J.') }; }, p: L3P_SON },
+    { k: 'son-h', s: 's2', t: function(){ var w = pick(L3H);
+      return { q: 'En esta palabra hay una letra que se escribe pero no suena. ¿Cuál es?', big: w, a: 'La h', w: w.replace(/h/g, '').replace(/[áéíóú]/g, function(c){ return 'aeiou'.charAt('áéíóú'.indexOf(c)); }).split('').filter(function(c, i, A){ return A.indexOf(c) === i; }).slice(0, 3).map(function(c){ return 'La ' + c; }), why: 'La h no suena: «' + w + '» se pronuncia sin ella.' }; }, p: L3P_SON },
+    { k: 'son-mas', s: 's2', t: function(){ var r = pick(L3H), ws = shuffle(L3NOH).slice(0, 3);
+      return { q: '¿Qué palabra tiene más letras que sonidos?', a: r, w: ws, why: 'En «' + r + '» la h no suena: tiene ' + r.length + ' letras y solo ' + (r.length - 1) + ' sonidos.' }; }, p: L3P_SON },
+    { k: 'son-ola', s: 's2', q: '«ola» (la del mar) y «hola» (el saludo). ¿Qué les pasa?', a: 'Suenan igual, pero se escriben distinto', w: ['Se escriben igual, pero suenan distinto', 'Suenan distinto y se escriben distinto', 'Son la misma palabra'], long: true, why: 'Suenan igual porque la h no suena, pero «hola» se escribe con h.', p: L3P_SON },
+    /* ---- 3. El abecedario y el orden alfabético ---- */
+    { k: 'abc-util', s: 's3', q: '¿Para qué es útil aprenderse el abecedario?', a: 'Para buscar palabras en el diccionario y ordenar listas', w: ['Para sumar más rápido', 'Para saber qué hora es', 'Para pintar mejor'], long: true, why: 'Con el orden del abecedario encontramos palabras en el diccionario y ordenamos listas, como la de clase.', p: L3P_ABC },
+    { k: 'abc-num', s: 's3', q: '¿Cuántas letras tiene el abecedario del español?', n: 27, max: 2, why: 'El abecedario del español tiene 27 letras, de la a a la z, con la ñ.', p: ['La ñ es una letra muy nuestra: casi ningún otro idioma la tiene.', 'El abecedario del español va de la a a la z y tiene 27 letras. La ñ va justo después de la n.', 'a, b, c, d… m, n, ñ, o, p… x, y, z.'] },
+    { k: 'abc-sig', s: 's3', t: function(){ var i = ri(0, L3ABC.length - 2), r = L3ABC[i + 1];
+      return { q: '¿Qué letra va justo después de la «' + L3ABC[i] + '»?', a: r, w: [L3ABC[i + 2] || 'a', i > 0 ? L3ABC[i - 1] : 'z', L3ABC[(i + 5) % 27]], why: 'En el abecedario: ' + L3ABC.slice(Math.max(0, i - 1), i + 3).join(', ') + '…' }; }, p: L3P_ABC },
+    { k: 'abc-1', s: 's3', t: function(){ var l = shuffle(L3PRI).slice(0, 4), o = l3Orden(l);
+      return { q: '¿Cuál es el orden alfabético de estas palabras?', say: l.join(', '), a: o.a, w: o.w, long: true, why: 'Se mira la primera letra de cada palabra: ' + o.a + '.' }; }, p: L3P_ABC },
+    { k: 'abc-2', s: 's3', t: function(){ var g = pick(L3NOM), l = shuffle(g).slice(0, 4), o = l3Orden(l);
+      return { q: 'Todos empiezan por la misma letra. ¿Cuál es el orden alfabético?', say: l.join(', '), a: o.a, w: o.w, long: true, why: 'Como la primera letra es igual, se mira la segunda: ' + o.a + '.' }; }, p: L3P_ABC },
+    { k: 'abc-3', s: 's3', t: function(){ var g = pick(L3TER), l = shuffle(g).slice(0, 4), o = l3Orden(l);
+      return { q: 'Las dos primeras letras son iguales. ¿Cuál es el orden alfabético?', say: l.join(', '), a: o.a, w: o.w, long: true, why: 'Se mira la tercera letra: ' + o.a + '.' }; }, p: L3P_ABC },
+    /* ---- 4. El sonido J ---- */
+    { k: 'j-regla1', s: 's4', q: 'Delante de a, o, u, ¿cómo se escribe el sonido J?', a: 'Siempre con j', w: ['Siempre con g', 'Unas veces con j y otras con g', 'Con h'], why: 'Delante de a, o, u siempre se escribe j: jardín, trabajo, justo.', p: L3P_J },
+    { k: 'j-regla2', s: 's4', q: 'Delante de e, i, ¿cómo se escribe el sonido J?', a: 'Unas veces con j y otras con g', w: ['Siempre con j', 'Siempre con g', 'Con gu'], why: 'Delante de e, i unas veces se escribe j (mejilla, jirafa) y otras g (página, gigante).', p: L3P_J },
+    { k: 'j-completa', s: 's4', t: function(){ var t = pick(['je', 'je', 'ge', 'ge', 'ja']), w = pick(t === 'je' ? L3JE : t === 'ge' ? L3GE : L3JA), i = l3Spot(w, t === 'ja' ? 'ja' : t), r = t === 'ge' ? 'g' : 'j';
+      return { q: '¿Con qué letra se completa?', big: l3Hueco(w, i), a: r, w: ['j', 'g'], why: 'Se escribe «' + w + '».' + (t === 'ja' ? ' Delante de a, o, u siempre va j.' : ' Delante de e, i a veces va j y a veces g: hay que aprendérsela.') }; }, p: L3P_J },
+    { k: 'j-bien', s: 's4', t: function(){ var t = pick(['je', 'ge', 'ge', 'ja']), w = pick(t === 'je' ? L3JE : t === 'ge' ? L3GE : L3JA), i = l3Spot(w, t === 'ja' ? 'ja' : t), bad = l3Swap(w, i);
+      return { q: '¿Qué palabra está bien escrita?', a: w, w: [bad], why: 'Se escribe «' + w + '».' }; }, p: L3P_J },
+    { k: 'j-suena', s: 's4', t: function(){ var r = pick(L3GE), ws = shuffle(L3GSUAVE).slice(0, 2);
+      return { q: '¿En qué palabra la g suena como la J?', a: r, w: ws, why: 'En «' + r + '» la g va delante de e o i, y suena como la J. En las otras suena suave.' }; },
+      p: ['La g tiene dos voces: una suave y otra fuerte como la J.', 'Con a, o, u (ga, go, gu) la g suena suave. Con e, i (ge, gi) suena como la J.', 'gato, goma, gusano → suave · gente, girasol → suena como la J.'] },
+    { k: 'j-sil', s: 's4', t: function(){ var sy = pick(L3SIL), w = sy.join(''), sh, g = 0; do { sh = shuffle(sy); } while (sh.join('') === w && g++ < 20);
+      var gi = w.search(/[gj](?=[eéií])/), bad = gi >= 0 ? l3Swap(w, gi) : w, other = sh.join('');
+      return { q: 'Ordena las sílabas. ¿Qué palabra sale?', big: sh.join(' · '), a: w, w: [bad, other !== w ? other : sy.slice().reverse().join('')], why: 'Ordenadas forman «' + w + '».' }; }, p: L3P_J },
+    /* ---- 5. Poemas encadenados: la retahíla ---- */
+    { k: 'ret-def', s: 's5', q: '¿Qué es una retahíla?', a: 'Un poema en el que las últimas palabras de un verso se repiten en el siguiente', w: ['Un cuento muy largo con muchos personajes', 'Un poema que no tiene versos', 'Un texto para anunciar una fiesta'], long: true, why: 'En una retahíla, la última o las últimas palabras de un verso se repiten en el siguiente, como si estuvieran encadenados.', p: L3P_RET },
+    { k: 'ret-enc', s: 's5', q: '¿Por qué a las retahílas se les llama poemas encadenados?', a: 'Porque cada verso se engancha con el anterior, como una cadena', w: ['Porque se escriben con una cadena', 'Porque son muy cortos', 'Porque no riman'], long: true, why: 'Cada verso repite la palabra del verso anterior y se engancha a él, como los eslabones de una cadena.', p: L3P_RET },
+    { k: 'ret-ver', s: 's5', t: function(){ var r = pick(L3RET).join(' / ');
+      return { q: '¿Cuál de estos poemas es una retahíla?', a: r, w: shuffle(L3NORET).slice(0, 2), long: true, why: 'En «' + r + '» cada verso repite la última palabra del anterior.' }; }, p: L3P_RET },
+    { k: 'ret-sig', s: 's5', t: function(){ var R = pick(L3RET), n = ri(1, 2), x; do { x = pick(L3RET); } while (x === R);
+      var r = R[n + 1].replace(/[.,]$/, ''), w1 = x[n + 1].replace(/[.,]$/, ''), w2 = pick(['y yo me voy a dormir', 'el sol sale por la mañana', 'me gusta mucho el verano']);
+      return { q: '¿Cómo sigue esta retahíla?', say: R.slice(0, n + 1).join(' / ') + ' …', a: r, w: [w1, w2], long: true, why: 'El verso siguiente empieza por «' + l3Ult(R[n]) + '», la última palabra del verso anterior: «' + r + '».' }; }, p: L3P_RET },
+    { k: 'ret-palabra', s: 's5', t: function(){ var R = pick(L3RET), i = ri(0, 2), r = l3Ult(R[i]), first = R[i].replace(/[.,]/g, '').split(' ')[1];
+      return { q: '¿Qué palabra encadena estos dos versos?', say: R[i] + ' / ' + R[i + 1], a: r, w: [first, l3Ult(R[i + 1])], why: '«' + r + '» está al final del primer verso y se repite al principio del segundo.' }; }, p: L3P_RET },
+    /* ---- 6. El programa de una fiesta solidaria ---- */
+    { k: 'fie-leer', s: 's6', t: function(){ var f = l3Fiesta(), k = ri(0, 3), j = ri(0, 3), sv = l3FieSvg(f);
+      if (k === 0) return { q: 'Mira el programa. ¿Qué actividad empieza a las ' + f.horas[j] + '?', a: f.act[j], w: f.act.filter(function(_, x){ return x !== j; }), svg: sv, why: 'En el programa, a las ' + f.horas[j] + ' pone «' + f.act[j] + '».' };
+      if (k === 1) return { q: 'Mira el programa. ¿A qué hora empieza la fiesta?', a: f.horas[0], w: [f.fin, f.horas[1], f.horas[2]], svg: sv, why: 'Empieza a las ' + f.horas[0] + ', con «' + f.act[0] + '».' };
+      if (k === 2) return { q: 'Mira el programa. ¿A qué hora termina la fiesta?', a: f.fin, w: [f.horas[0], f.horas[3], (f.h0 + 5) + ':00'], svg: sv, why: 'Pone «De ' + f.horas[0] + ' a ' + f.fin + '»: termina a las ' + f.fin + '.' };
+      return { q: 'Mira el programa. ¿Para qué se organiza la fiesta?', a: 'Para ' + f.para, w: L3FIE.para.filter(function(x){ return x !== f.para; }).map(function(x){ return 'Para ' + x; }), svg: sv, long: true, why: 'Lo dice abajo: lo que se recaude será para ' + f.para + '.' }; },
+      p: ['Un programa de fiesta es como el mapa de un día: te dice qué pasa, dónde y a qué hora.', 'Busca el dato que te piden: el nombre y el día suelen estar arriba; las actividades van ordenadas por la hora; abajo suele decir para qué es.', 'Si pone «11:00 Pintacaras», a las once empieza el pintacaras.'] },
+    { k: 'fie-partes', s: 's6', q: '¿Qué tiene que tener el programa de una fiesta?', a: 'El nombre, el día y el lugar, y las actividades ordenadas por la hora', w: ['Solo un dibujo bonito', 'Las actividades, pero sin la hora', 'Un cuento con personajes'], long: true, why: 'Un programa lleva el nombre de la fiesta, el día y el lugar, las actividades ordenadas por la hora de comienzo y alguna frase para animar a ir.',
+      p: ['Piensa en lo que necesita saber un invitado para no perderse nada.', 'El programa lleva el nombre de la fiesta, el día y el lugar, todas las actividades ordenadas por la hora en que empiezan y una frase para animar a asistir.', '«10:00 Juegos · 11:00 Pintacaras · ¡Ven y diviértete!»'] },
+    { k: 'fie-solid', s: 's6', q: '¿Qué es una fiesta solidaria?', a: 'Una fiesta para divertirse y, además, ayudar a otras personas', w: ['Una fiesta solo para los mayores', 'Una fiesta en la que no se puede jugar', 'Una fiesta para comprar juguetes caros'], long: true, why: 'En una fiesta solidaria nos divertimos y, además, ayudamos a otras personas, por ejemplo con lo que se recauda.',
+      p: ['Ser solidario es echar una mano a quien lo necesita.', 'En una fiesta solidaria, además de divertirnos, ayudamos a otras personas: el dinero que se recoge se usa para algo bueno.', 'Una fiesta para comprar libros para la biblioteca del cole.'] }
+  ];
+  function l3Gens(s){ return L3B.filter(function(e){ return e.s === s; }).map(function(e){ return function(){
+    for (var g = 0; g < 10; g++){ var o = e.t ? e.t() : e; if (!o) continue; var ex = {}; ['big', 'say', 'long', 'svg', 'max'].forEach(function(k){ if (o[k] != null) ex[k] = o[k]; });
+      var q = o.n != null ? num(o.q, o.n, o.why, ex) : choice(o.q, o.a, o.w, o.why, ex); q.key = e.k + '|' + o.q + '|' + (o.big || '') + '|' + (o.say || '') + '|' + (o.svg || '') + '|' + (o.n != null ? o.n : o.a); return q; }
+  }; }); }
+  var GL3P = l3Gens('s1'), GL3S = l3Gens('s2'), GL3A = l3Gens('s3'), GL3J = l3Gens('s4'), GL3R = l3Gens('s5'), GL3F = l3Gens('s6');
+
   var LENGUA = [
     { id: 'l1', name: 'Tema 1', title: 'La comunicación, el sonido K, los poemas, los antónimos y la G suave', secs: [
       { id: 's1', name: 'La comunicación', desc: 'Sonidos, gestos, imágenes y lenguas', gens: GL1 },
@@ -1545,6 +1694,14 @@
       { id: 's6', name: 'Señales y lengua secreta', desc: 'Formas de las señales y mensajes secretos', gens: GL6 },
       { id: 's7', name: 'Palabras antónimas', desc: 'Palabras que significan lo contrario', gens: GL7 },
       { id: 's8', name: 'El sonido G suave', desc: 'ga, go, gu · gue, gui · güe, güi', gens: GL8 }
+    ] },
+    { id: 'l3', name: 'Tema 3', title: 'Palabras polisémicas, sonidos y letras, el sonido J y las retahílas', secs: [
+      { id: 's1', name: 'Palabras polisémicas', desc: 'Palabras con más de un significado', gens: GL3P },
+      { id: 's2', name: 'Sonidos y letras', desc: 'Vocales, consonantes, la h y el abecedario', gens: GL3S },
+      { id: 's3', name: 'El orden alfabético', desc: 'Ordenar por la 1.ª, 2.ª y 3.ª letra', gens: GL3A },
+      { id: 's4', name: 'El sonido J', desc: 'ja, jo, ju · je, ji · ge, gi', gens: GL3J },
+      { id: 's5', name: 'Las retahílas', desc: 'Poemas encadenados', gens: GL3R },
+      { id: 's6', name: 'El programa de una fiesta', desc: 'Leer y hacer un programa solidario', gens: GL3F }
     ] }
   ];
 
@@ -4094,6 +4251,87 @@
         ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas sobre todo de tus apuntes, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
       ] }
     ] },
+    'lengua-l3': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Lengua del tema 3: las palabras polisémicas, los sonidos y las letras, el orden alfabético, el sonido J, las retahílas y el programa de una fiesta. Son 7 sesiones cortitas: haz una cada día y en orden. Lee con calma, contesta las preguntas de «¡Ahora tú!» y luego practica.', parts: [
+      { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · Palabras polisémicas', time: '15 min', goal: 'Saber qué son las palabras polisémicas y descubrir su significado por la frase.',
+        words: [['polisémica', 'palabra que tiene más de un significado'], ['significado', 'lo que quiere decir una palabra']],
+        b: [
+        ['p', 'Las **palabras polisémicas** son las que tienen **más de un significado**. Para saber cuál es, hay que mirar la **frase** en la que están.'],
+        ['ex', '**Entrada**: la entrada de una cueva (por donde se entra) · la entrada del cine (el billete).\n**Planta**: vivo en la quinta planta (un piso) · la planta necesita agua (un ser vivo).'],
+        ['list', ['**Carta**: la que escribes a tu abuela · la de la baraja.', '**Hoja**: la de un árbol · la de papel.', '**Capa**: la del mago · otra capa de pintura.', '**Muñeca**: me torcí la muñeca · juego con mi muñeca.']],
+        ['trick', 'Una palabra polisémica es como una persona con varios trabajos: es la misma, pero hace cosas distintas según dónde esté.'],
+        ['oops', 'No las confundas con los **sinónimos** del tema 1: los sinónimos son **dos palabras distintas** que significan lo mismo (contento y alegre). Una polisémica es **una sola palabra** con varios significados.'],
+        ['try', ['Inventa una frase con «banco» que no sea el del parque.', 'Por ejemplo: «Mi madre fue al banco a sacar dinero».']],
+        ['try', ['¿Qué significa «copa» en «El pájaro canta en la copa del árbol»?', 'La parte de arriba del árbol.']]
+      ] },
+      { sec: 'p2', secs: ['s2'], title: 'Sesión 2 · Sonidos y letras', time: '15 min', goal: 'Distinguir sonidos y letras, saber qué es el abecedario y descubrir letras con varios sonidos o sin sonido.',
+        words: [['sonido', 'lo que pronunciamos al hablar'], ['letra', 'lo que usamos para escribir los sonidos'], ['vocales', 'a, e, i, o, u'], ['consonantes', 'b, c, d, f…'], ['abecedario o alfabeto', 'el conjunto de las letras de una lengua']],
+        b: [
+        ['p', 'Al hablar pronunciamos **sonidos**. Pueden ser **vocales** (a, e, i, o, u) o **consonantes** (b, c, d, f…). Al escribir, representamos los sonidos con **letras**.'],
+        ['p', 'Normalmente cada letra es un sonido, pero **hay letras que representan varios sonidos**:'],
+        ['list', ['La **c** de **c**aballo suena distinta a la **c** de **c**ebra.', 'La **g** de **g**oma suena distinta a la **g** de **g**ema.']],
+        ['p', 'Y hay una letra que **no suena**: la **h**. Por eso «hada», «cohete» o «helicóptero» tienen **más letras que sonidos**.'],
+        ['ex', '«ola» (la del mar) y «hola» (el saludo) **suenan igual**, pero **se escriben distinto**: una lleva h.'],
+        ['p', 'El conjunto de las letras de una lengua es el **abecedario** o **alfabeto**.'],
+        ['oops', 'En «paraguas» la u **sí suena** (gua), así que no tiene más letras que sonidos.'],
+        ['try', ['¿Qué letra suena diferente en «cabra» y «cebra»?', 'La c: en cabra suena K y en cebra suena Z.']],
+        ['try', ['¿Cuántas letras y cuántos sonidos tiene «hada»?', '4 letras y 3 sonidos, porque la h no suena.']]
+      ] },
+      { sec: 'p3', secs: ['s3'], title: 'Sesión 3 · El abecedario y el orden alfabético', time: '15 min', goal: 'Saber el abecedario y ordenar palabras alfabéticamente, mirando la segunda o la tercera letra si hace falta.',
+        words: [['orden alfabético', 'el orden de las letras del abecedario'], ['diccionario', 'libro con las palabras ordenadas alfabéticamente']],
+        b: [
+        ['calc', 'a b c d e f g h i j k l m n ñ o p q r s t u v w x y z'],
+        ['p', 'El abecedario del español tiene **27 letras**. Saberlo sirve para **buscar palabras en el diccionario** y para **ordenar listas**, como la lista de clase.'],
+        ['p', 'Para ordenar palabras alfabéticamente se mira la **primera letra**. Si varias empiezan igual, se mira la **segunda**. Si también es igual, la **tercera**, y así sucesivamente.'],
+        ['ex', 'Ana, Asier, Amelia y Alba empiezan por A. Se ordenan por la **segunda** letra (l, m, n, s): **Alba, Amelia, Ana, Asier**.'],
+        ['ex', 'cama, caja, casa y cabra empiezan por «ca». Se mira la **tercera** letra (b, j, m, s): **cabra, caja, cama, casa**.'],
+        ['trick', 'Canta el abecedario despacio y señala las letras con el dedo: la que sale antes, va primero.'],
+        ['oops', 'No te olvides de la **ñ**: va justo después de la **n**.'],
+        ['try', ['Ordena: Sofía, Sara, Susana, Sergio.', 'Sara, Sergio, Sofía, Susana (a, e, o, u).']],
+        ['try', ['¿Qué letra va después de la p?', 'La q.']]
+      ] },
+      { sec: 'p4', secs: ['s4'], title: 'Sesión 4 · El sonido J', time: '20 min', goal: 'Saber cuándo se escribe j y cuándo g para el sonido J.',
+        words: [['sonido J', 'el de «jardín» y «gigante»'], ['ja, jo, ju', 'siempre con j'], ['je, ji · ge, gi', 'a veces con j y a veces con g']],
+        b: [
+        ['list', ['El sonido J se escribe con **j** delante de **a, o, u**: **j**ardín, traba**j**o, **j**usto.', 'Delante de **e, i**, se escribe **unas veces con j y otras con g**: lengua**j**e, me**j**illa, reco**g**edor, pá**g**ina.']],
+        ['ex', 'Con **je, ji**: jersey, tijeras, traje, mejilla, cojín, tejido, jefa, jirafa, jinete, conserje, patinaje, ejemplo, ajedrez.'],
+        ['ex', 'Con **ge, gi**: gente, gigante, girasol, mágico, página, colegio, genio, general, imagen, origen, agenda, gelatina.'],
+        ['trick', 'Muchas palabras que acaban en **-aje** van con j: traje, viaje, garaje, mensaje, equipaje, patinaje, paisaje.'],
+        ['p', 'Recuerda que la **g** tiene dos sonidos: con a, o, u suena **suave** (gato, goma, gusano) y con e, i suena **como la J** (gente, girasol).'],
+        ['oops', 'Con a, o, u **nunca** se escribe g para el sonido J: «gardín» está mal, es **jardín**.'],
+        ['tip', 'Si dudas con je, ji, ge, gi, piensa en una palabra de la misma familia (viaje → viajero) o búscala en el diccionario.'],
+        ['try', ['Completa con j o g: ti▢eras · pá▢ina · ▢irasol · co▢ín', 'tijeras · página · girasol · cojín.']],
+        ['try', ['Ordena las sílabas: ra · fa · ji', 'jirafa.']]
+      ] },
+      { sec: 'p5', secs: ['s5'], title: 'Sesión 5 · Poemas encadenados: la retahíla', time: '15 min', goal: 'Saber qué es una retahíla y reconocer las palabras que encadenan los versos.',
+        words: [['retahíla', 'poema en el que la última palabra de un verso se repite en el siguiente'], ['encadenados', 'enganchados uno con otro, como los eslabones de una cadena'], ['verso', 'cada línea de un poema']],
+        b: [
+        ['p', 'Una **retahíla** es un poema en el que **la última o las últimas palabras de un verso se repiten en el siguiente**, como si estuvieran **encadenados**.'],
+        ['calc', 'La casa tiene una puerta,\nla puerta tiene una llave,\nla llave tiene un llavero,\nel llavero tiene un osito.'],
+        ['ex', 'Fíjate: «puerta», «llave» y «llavero» acaban un verso y empiezan el siguiente. ¡Son los eslabones de la cadena!'],
+        ['trick', 'Para inventar una retahíla, termina cada verso con una cosa y empieza el siguiente con esa misma cosa: «El mar tiene una isla, / la isla tiene una playa…».'],
+        ['tip', 'En el libro hay otro poema con una frase hecha: «**pedir peras al olmo**» significa pedir algo **imposible**, porque el olmo no da peras.'],
+        ['try', ['¿Cómo sigue? «El cielo tiene una nube, / la nube tiene una gota, …»', 'Por ejemplo: «la gota cae en una flor».']],
+        ['try', ['Explica con tus palabras qué es una retahíla.', 'Un poema en el que cada verso repite la última palabra del anterior.']]
+      ] },
+      { sec: 'p6', secs: ['s6'], title: 'Sesión 6 · El programa de una fiesta solidaria', time: '15 min', goal: 'Leer un programa de fiesta y saber qué partes debe tener.',
+        words: [['solidaria', 'que ayuda a otras personas'], ['programa', 'lista de lo que se hará en una fiesta, con la hora de cada cosa'], ['recaudación', 'el dinero que se recoge']],
+        b: [
+        ['p', 'En una **fiesta solidaria**, además de divertirnos, **ayudamos a otras personas**. Para organizarla se hace un **programa**.'],
+        ['list', ['El **nombre** de la fiesta.', 'El **día** y el **lugar**.', 'Las **actividades ordenadas por la hora** en que empiezan.', 'Una **frase para animar** a ir y **para qué** es lo que se recaude.']],
+        ['calc', 'MANOS AMIGAS\nSábado, 7 de marzo · Patio del colegio\n\n10:00  Juegos en el patio\n11:00  Pintacaras\n12:00  Concurso de bailes\n13:00  Merienda familiar\n\n¡Ven y diviértete!\nLo recaudado será para la biblioteca.'],
+        ['ex', 'La fiesta es el sábado 7 de marzo. Empieza a las 10:00 y la última actividad empieza a las 13:00. Se organiza para ayudar a la biblioteca.'],
+        ['trick', 'Lee el programa como un detective: arriba, el nombre y el día; en el medio, las horas; abajo, para qué es.'],
+        ['try', ['¿Qué actividad hay a las 11:00 en el programa de arriba?', 'Pintacaras.']],
+        ['try', ['Inventa un nombre para tu fiesta solidaria.', 'Por ejemplo: «Corazones solidarios».']]
+      ] },
+      { sec: 'p7', secs: [], modo: true, title: 'Sesión 7 · Repaso final', time: '20 min', goal: 'Comprobar que lo sabes todo y hacer el MODO EXAMEN.',
+        b: [
+        ['p', 'Antes del MODO EXAMEN, repasa esta lista. Si dudas en algo, vuelve a esa sesión:'],
+        ['list', ['¿Sé qué son las palabras polisémicas y pongo ejemplos? → Sesión 1', '¿Distingo sonidos y letras, y sé qué es el abecedario? → Sesión 2', '¿Sé ordenar palabras alfabéticamente? → Sesión 3', '¿Sé cuándo se escribe j y cuándo g? → Sesión 4', '¿Sé qué es una retahíla? → Sesión 5', '¿Sé leer y hacer el programa de una fiesta? → Sesión 6']],
+        ['trick', 'En el examen, lee cada pregunta dos veces. En las de j y g, di la palabra en voz baja y piensa si la has visto escrita.'],
+        ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas del tema, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
+      ] }
+    ] },
     'lengua-l1': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Lengua del tema 1. Son 9 sesiones cortitas: haz una cada día y en orden. Lee con calma, mira los ejemplos, contesta las preguntas de «¡Ahora tú!» y luego practica. En la barra de palabras clave puedes buscar qué significa cada palabra importante.', parts: [
       { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · La comunicación', time: '15 min', goal: 'Saber qué es comunicarse y las formas de hacerlo: sonidos, gestos, imágenes y lenguaje.',
         words: [['comunicarse', 'hacer saber a los demás lo que pensamos, sentimos o queremos'], ['gesto', 'movimiento de la cara o de las manos que quiere decir algo'], ['lenguaje', 'comunicarnos con palabras, hablando o escribiendo'], ['lengua', 'el idioma que usamos: español, inglés, francés…'], ['lengua de signos', 'la que usan las personas sordas, con las manos']],
@@ -6508,6 +6746,7 @@
   MODO['mates-t3'] = T3B.filter(function(e){ return M3_BOOK.indexOf(e.k) === -1; });
   /* ---- Tema 4: todo sale de los apuntes ---- */
   MODO['mates-t4'] = T4B;
+  MODO['lengua-l3'] = L3B;
   /* señales dibujadas para Lengua: peligro (triángulo con borde rojo), prohibido (círculo con borde rojo) e información (rectángulo azul) */
   function mSign(kind, v){
     var s = '<svg viewBox="0 0 120 120" role="img" aria-label="Señal de tráfico" class="sign">', k = '#1E2433';
