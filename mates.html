@@ -1684,6 +1684,162 @@
   }; }); }
   var GL3P = l3Gens('s1'), GL3S = l3Gens('s2'), GL3A = l3Gens('s3'), GL3J = l3Gens('s4'), GL3R = l3Gens('s5'), GL3F = l3Gens('s6');
 
+
+  /* ================= Lengua · Tema 4: colectivas, R fuerte, la sílaba, la tilde, las noticias y el tiempo ================= */
+  /* palabras colectivas: [colectiva, de qué es el conjunto] */
+  var L4COL = [['rebaño', 'ovejas'], ['enjambre', 'abejas'], ['manada', 'lobos'], ['bosque', 'árboles'], ['ramo', 'flores'], ['coro', 'personas que cantan juntas'], ['equipo', 'jugadores'], ['vajilla', 'platos, vasos y tazas'], ['orquesta', 'músicos'], ['racimo', 'uvas'], ['flota', 'barcos'], ['archipiélago', 'islas'], ['jauría', 'perros de caza'], ['cubertería', 'cucharas, tenedores y cuchillos']];
+  var L4NOCOL = ['playa', 'torre', 'oveja', 'árbol', 'flor', 'abeja', 'plato', 'músico', 'isla', 'barco', 'uva', 'lápiz'];
+  var L4COLF = [['Carolina juega en un ▢ de fútbol.', 'equipo'], ['Puso el ▢ de flores en agua.', 'ramo'], ['Mi hermano canta en el ▢ del colegio.', 'coro'], ['El perro cuida el ▢ de ovejas.', 'rebaño'], ['Un ▢ de abejas volaba por el jardín.', 'enjambre'], ['Nos perdimos en el ▢ de pinos.', 'bosque'], ['Mi abuela saca la ▢ buena en Navidad.', 'vajilla'], ['La ▢ tocó muy bien en el concierto.', 'orquesta']];
+  /* sonido R fuerte */
+  var L4RR = ['terreno', 'corredor', 'carretilla', 'barra', 'corriente', 'perro', 'carro', 'burro', 'torre', 'cerradura', 'guitarra', 'turrón', 'sierra', 'borrasca', 'barro', 'correr', 'arroz', 'zorro', 'gorra', 'tierra', 'pizarra', 'marrón', 'churro', 'nubarrones'];
+  var L4RI = ['requesón', 'riqueza', 'remo', 'región', 'rayos', 'ratón', 'rosa', 'rueda', 'río', 'rana', 'regalo', 'rápido', 'rojo', 'racimo'];
+  var L4RL = ['enrollar', 'alrededor', 'sonrisa', 'enredo', 'honrado'];
+  var L4RSUAVE = ['pero', 'caro', 'coro', 'pera', 'cara', 'loro', 'mariposa', 'hora', 'toro', 'careta', 'pirata', 'pradera'];
+  var L4PAR = [['caro', 'carro'], ['careta', 'carreta'], ['pero', 'perro'], ['coro', 'corro'], ['pera', 'perra'], ['cero', 'cerro'], ['foro', 'forro'], ['para', 'parra']];
+  var L4ADIV = [['Conjunto de uvas unidas en un mismo tallo.', 'racimo', ['rracimo', 'rasimo']], ['Herramienta con dientes que sirve para cortar madera.', 'sierra', ['siera', 'cierra']], ['Dulce navideño con almendras y forma rectangular.', 'turrón', ['turón', 'turrrón']], ['Animal que ladra y mueve la cola.', 'perro', ['pero', 'perrro']], ['Cereal blanco con el que se hace la paella.', 'arroz', ['aroz', 'arros']], ['Tren que va por las vías.', 'ferrocarril', ['ferocaril', 'ferrocaril']], ['Pequeño mamífero que roe y huye del gato.', 'ratón', ['rratón', 'ratom']]];
+  function l4RSpot(w){ var i = w.indexOf('rr'); if (i !== -1) return { i: i, n: 2, r: 'rr' }; if (w[0] === 'r') return { i: 0, n: 1, r: 'r' }; var m = /[lns]r/.exec(w); return { i: m.index + 1, n: 1, r: 'r' }; }
+  /* sílabas: 'sílabas separadas|índice de la tónica' */
+  var L4SIL = ['nu-be|0', 'llu-via|0', 'ca-lor|1', 'nie-ve|0', 'ár-bol|0', 'puen-te|0', 'a-vión|1', 'a-zú-car|1', 'sol|0', 'de-sier-to|1', 'miel|0', 'vien-to|0', 've-ra-no|1', 'pa-lo-ma|1', 'cas-ta-ño|1', 'ven-da-val|2', 'bi-ci-cle-ta|2', 'tor-men-ta|1', 'cha-pa-rrón|2', 'ti-bu-rón|2', 'hi-po-pó-ta-mo|2', 'a-gua|0', 'ge-ra-nio|1', 'tu-li-pán|2', 'li-rio|0', 'mar|0', 'a-ma-po-la|2', 'huer-to|0', 'mar-ga-ri-ta|2', 'a-gri-cul-tu-ra|3', 'pan|0', 'luz|0', 'flor|0', 'pez|0', 'tren|0', 'me-sa|0', 'ca-sa|0', 'pe-rro|0', 'ma-ri-po-sa|2', 'e-le-fan-te|2', 'te-lé-fo-no|1', 'cie-lo|0', 'ra-tón|1', 'ca-mi-sa|1', 'plá-ta-no|0', 'dá-til|0', 'a-cei-tu-na|2', 'ca-ne-la|1', 'pa-ta-ta|1', 'cir-cui-to|1', 'co-ra-zón|2', 'cal-ce-tín|2', 'pá-ja-ros|0', 'he-li-cóp-te-ro|2'];
+  var L4DIP = ['llu-via', 'nie-ve', 'puen-te', 'a-vión', 'de-sier-to', 'miel', 'vien-to', 'a-gua', 'ge-ra-nio', 'li-rio', 'huer-to', 'cie-lo', 'a-cei-tu-na', 'cir-cui-to', 'cuen-to', 'pei-ne', 'rei-na', 'jue-go', 'sie-te'];
+  var L4NODIP = ['ca-lor', 'ár-bol', 'sol', 've-ra-no', 'pa-lo-ma', 'nu-be', 'me-sa', 'pe-rro', 'ca-sa', 'ra-tón', 'tor-men-ta', 'ca-ne-la', 'pa-ta-ta', 'mar'];
+  var L4TILDE = ['a-zú-car|1', 'cal-ce-tín|2', 'pá-ja-ros|0', 'co-ra-zón|2', 'he-li-cóp-te-ro|2', 'ár-bol|0', 'ti-bu-rón|2', 'ra-tón|1', 'te-lé-fo-no|1', 'plá-ta-no|0', 'dá-til|0', 'tu-li-pán|2', 'a-vión|1', 'cha-pa-rrón|2', 'hi-po-pó-ta-mo|2', 'lá-piz|0', 'ca-mión|1'];
+  var L4CLASE = ['monosílaba', 'bisílaba', 'trisílaba', 'polisílaba'];
+  function l4Sil(e){ var p = e.split('|'); return { s: p[0].split('-'), t: Number(p[1] || 0), w: p[0].replace(/-/g, '') }; }
+  function l4Clase(n){ return L4CLASE[Math.min(n, 4) - 1]; }
+  function l4Plano(w){ return w.replace(/[áéíóú]/g, function(c){ return 'aeiou'.charAt('áéíóú'.indexOf(c)); }); }
+  function l4Acento(w){ return w.replace(/[aeiou]/, function(c){ return 'áéíóú'.charAt('aeiou'.indexOf(c)); }); }
+  /* divisiones equivocadas: mueve una letra de una sílaba a la de al lado, o separa las vocales de un diptongo */
+  function l4MalSil(s){ var out = [], ok = s.join('-');
+    for (var i = 0; i < s.length - 1; i++){ var a = s.slice();
+      if (a[i].length > 1){ var b1 = a.slice(); b1[i + 1] = b1[i].slice(-1) + b1[i + 1]; b1[i] = b1[i].slice(0, -1); out.push(b1.join('-')); }
+      if (a[i + 1].length > 1){ var b2 = a.slice(); b2[i] = b2[i] + b2[i + 1][0]; b2[i + 1] = b2[i + 1].slice(1); out.push(b2.join('-')); } }
+    s.forEach(function(x, i){ var m = /[aeiouáéíóú][aeiouáéíóú]/.exec(x); if (m){ var c = s.slice(); c.splice(i, 1, x.slice(0, m.index + 1), x.slice(m.index + 1)); out.push(c.join('-')); } });
+    if (s.length === 1 && s[0].length > 2) out.push(s[0].slice(0, 2) + '-' + s[0].slice(2), s[0][0] + '-' + s[0].slice(1));
+    return shuffle(uniq(out.filter(function(x){ return x !== ok && !/(^|-)(-|$)/.test(x); }))).slice(0, 3); }
+  /* el tiempo: dibujos sencillos */
+  function l4Tiempo(k){
+    var sun = function(x, y, r){ var s = '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="#F6C343"/>'; for (var i = 0; i < 8; i++){ var a = i * Math.PI / 4; s += '<line x1="' + (x + Math.cos(a) * (r + 5)).toFixed(1) + '" y1="' + (y + Math.sin(a) * (r + 5)).toFixed(1) + '" x2="' + (x + Math.cos(a) * (r + 12)).toFixed(1) + '" y2="' + (y + Math.sin(a) * (r + 12)).toFixed(1) + '" stroke="#F6C343" stroke-width="4" stroke-linecap="round"/>'; } return s; };
+    var cloud = function(x, y, c){ return '<g fill="' + (c || '#7FB4FF') + '"><circle cx="' + (x - 18) + '" cy="' + (y + 4) + '" r="14"/><circle cx="' + x + '" cy="' + (y - 8) + '" r="19"/><circle cx="' + (x + 20) + '" cy="' + (y + 2) + '" r="15"/><rect x="' + (x - 32) + '" y="' + (y + 2) + '" width="66" height="16" rx="8"/></g>'; };
+    var s = '';
+    if (k === 'Sol') s = sun(60, 45, 18);
+    else if (k === 'Nubes y claros') s = sun(44, 34, 14) + cloud(70, 52);
+    else if (k === 'Nubes') s = cloud(48, 38, '#A9C4E8') + cloud(74, 54, '#7FB4FF');
+    else { s = cloud(60, 36);
+      if (k === 'Lluvia') for (var i = 0; i < 4; i++) s += '<line x1="' + (38 + i * 14) + '" y1="64" x2="' + (34 + i * 14) + '" y2="78" stroke="#2A6FDB" stroke-width="3" stroke-linecap="round"/>';
+      if (k === 'Tormentas') s += '<path d="M62 58 L52 74 L60 74 L54 88 L70 68 L62 68 L68 58 Z" fill="#F6C343" stroke="#C98A00" stroke-width="1.5"/><line x1="40" y1="64" x2="36" y2="76" stroke="#2A6FDB" stroke-width="3" stroke-linecap="round"/><line x1="82" y1="64" x2="78" y2="76" stroke="#2A6FDB" stroke-width="3" stroke-linecap="round"/>';
+      if (k === 'Nieve') [[40, 70], [58, 80], [76, 70], [49, 86], [68, 88]].forEach(function(p){ s += '<g stroke="#5B8BD0" stroke-width="2.5" stroke-linecap="round"><line x1="' + (p[0] - 5) + '" y1="' + p[1] + '" x2="' + (p[0] + 5) + '" y2="' + p[1] + '"/><line x1="' + p[0] + '" y1="' + (p[1] - 5) + '" x2="' + p[0] + '" y2="' + (p[1] + 5) + '"/><line x1="' + (p[0] - 3.5) + '" y1="' + (p[1] - 3.5) + '" x2="' + (p[0] + 3.5) + '" y2="' + (p[1] + 3.5) + '"/><line x1="' + (p[0] - 3.5) + '" y1="' + (p[1] + 3.5) + '" x2="' + (p[0] + 3.5) + '" y2="' + (p[1] - 3.5) + '"/></g>'; }); }
+    return '<svg viewBox="0 0 120 96" width="150" role="img" aria-label="Dibujo del tiempo">' + s + '</svg>';
+  }
+  var L4TIEMPOS = ['Sol', 'Lluvia', 'Tormentas', 'Nubes y claros', 'Nubes', 'Nieve'];
+  var L4HECHO = ['El colegio ha abierto una nueva biblioteca.', 'Ayer llovió en toda la ciudad.', 'El equipo ganó el partido por 2 a 1.', 'La tienda abre a las diez de la mañana.', 'Los alumnos de tercero plantaron veinte árboles.', 'El tren llegó a la estación a las cinco.', 'El museo recibió mil visitantes el domingo.'];
+  var L4VALOR = ['La nueva biblioteca es preciosa.', 'Fue el partido más emocionante del año.', 'Los árboles del parque quedan muy bonitos.', 'El concierto fue maravilloso.', 'Ese libro es muy divertido.', 'La feria tiene un diseño muy original.', 'El museo es el sitio más interesante de la ciudad.'];
+  var L4SUJ = [['Las gafas de sol', 'protegen los ojos del sol'], ['Mi hermana', 'pinta un dibujo precioso'], ['El perro', 'corre por el parque'], ['Los niños', 'juegan en el patio'], ['La abuela', 'prepara una tarta de manzana'], ['Los abanicos', 'dan aire fresco en verano'], ['El tren', 'llega a las cinco']];
+  var L4ENUM = [['Compré', ['peras', 'manzanas', 'plátanos', 'uvas']], ['En mi mochila llevo', ['libros', 'lápices', 'gomas', 'un estuche']], ['Los meses de', ['junio', 'julio', 'agosto', 'septiembre']], ['En la granja hay', ['vacas', 'gallinas', 'cerdos', 'ovejas']], ['Me gustan', ['el rojo', 'el verde', 'el azul', 'el amarillo']]];
+  function l4Enum(it, mal){ var l = it[1], fin = it[0] === 'Los meses de' ? ' suelen ser calurosos.' : '.';
+    if (!mal) return it[0] + ' ' + l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1] + fin;
+    if (mal === 1) return it[0] + ' ' + l.slice(0, -1).join(', ') + ', y ' + l[l.length - 1] + fin;
+    if (mal === 2) return it[0] + ', ' + l.slice(0, -1).join(' ') + ' y ' + l[l.length - 1] + fin;
+    return it[0] + ' ' + l.join(' ') + fin; }
+  var L4P_COL = ['Una palabra colectiva es como una caja que guarda muchas cosas iguales: es una sola palabra, pero dentro hay muchos.', 'Las palabras colectivas son las que, en singular, nombran un conjunto de seres o de cosas.', 'Un enjambre es un conjunto de abejas. Una vajilla, un conjunto de platos, vasos y tazas.'];
+  var L4P_R = ['La R fuerte es como un motor que ruge: rrrr.', 'El sonido R fuerte se escribe con r al principio de la palabra y después de l, n, s (rosa, alrededor, enredo, Israel). Entre vocales se escribe con rr (perro, carro).', 'pero (r suave) → perro (rr, R fuerte). caro → carro.'];
+  var L4P_SIL = ['Las sílabas son como los aplausos de una palabra: da una palmada por cada golpe de voz.', 'Una sílaba es un grupo de sonidos que se pronuncian en un solo golpe de voz. Todas las sílabas tienen al menos una vocal. Dos vocales juntas en la misma sílaba forman un diptongo.', 'nu-be (2 palmadas) · llu-via: «via» tiene diptongo (i + a).'];
+  var L4P_CLA = ['Cuenta las sílabas con los dedos: un dedo, mono; dos, bi; tres, tri; más de tres, poli.', 'Según sus sílabas, las palabras son monosílabas (1), bisílabas (2), trisílabas (3) o polisílabas (más de 3).', 'sol (mono) · ca-sa (bi) · pa-lo-ma (tri) · ma-ri-po-sa (poli).'];
+  var L4P_TON = ['La sílaba tónica es como la protagonista de la palabra: es la que suena más fuerte.', 'La sílaba que suena más fuerte es la tónica; las demás son átonas. En algunas palabras el acento se marca con una tilde.', 'tor-MEN-ta: la tónica es «men». cha-pa-RRÓN lleva tilde.'];
+  var L4B = [
+    /* ---- 1. Palabras colectivas ---- */
+    { k: 'col-def', s: 's1', q: '¿Qué son las palabras colectivas?', a: 'Las que en singular nombran un conjunto de seres o cosas', w: ['Las que tienen más de un significado', 'Las que significan lo mismo que otra', 'Las que siempre van en plural'], long: true, why: 'Las palabras colectivas, en singular, nombran un conjunto: rebaño (de ovejas), vajilla (de platos, vasos y tazas).', p: L4P_COL },
+    { k: 'col-conj', s: 's1', t: function(){ var it = pick(L4COL), ws = shuffle(L4COL.filter(function(x){ return x !== it; })).slice(0, 3).map(function(x){ return x[0]; });
+      return { q: '¿Cómo se llama un conjunto de ' + it[1] + '?', a: it[0], w: ws, why: 'Un conjunto de ' + it[1] + ' es un ' + it[0] + '.' }; }, p: L4P_COL },
+    { k: 'col-cual', s: 's1', t: function(){ var it = pick(L4COL), ws = shuffle(L4NOCOL).slice(0, 3);
+      return { q: '¿Qué palabra es colectiva?', a: it[0], w: ws, why: '«' + it[0] + '» nombra un conjunto de ' + it[1] + '. Las otras nombran una sola cosa.' }; }, p: L4P_COL },
+    { k: 'col-frase', s: 's1', t: function(){ var it = pick(L4COLF), ws = shuffle(L4COLF.filter(function(x){ return x !== it; })).slice(0, 3).map(function(x){ return x[1]; });
+      return { q: 'Completa con una palabra colectiva:', say: it[0], a: it[1], w: ws, why: it[0].replace('▢', it[1]) }; }, p: L4P_COL },
+    /* ---- 2. El sonido R fuerte ---- */
+    { k: 'r-regla', s: 's2', t: function(){ var k = ri(0, 2);
+      if (k === 0) return { q: 'Entre dos vocales, ¿cómo se escribe el sonido R fuerte?', a: 'Con rr', w: ['Con r', 'Con h', 'Con rrr'], why: 'Entre vocales, la R fuerte se escribe con rr: perro, carro, torre.' };
+      if (k === 1) return { q: 'Al principio de una palabra, ¿cómo se escribe el sonido R fuerte?', a: 'Con una sola r', w: ['Con rr', 'Con h', 'Con l'], why: 'Al principio de palabra se escribe una sola r, aunque suene fuerte: rosa, ratón, río.' };
+      return { q: 'Después de l, n o s, ¿cómo se escribe el sonido R fuerte?', a: 'Con una sola r', w: ['Con rr', 'Con h', 'Con d'], why: 'Después de l, n, s se escribe una sola r: alrededor, enredo, sonrisa.' }; }, p: L4P_R },
+    { k: 'r-completa', s: 's2', t: function(){ var g = pick([L4RR, L4RR, L4RI, L4RL]), w = pick(g), sp = l4RSpot(w);
+      return { q: '¿Con qué se completa?', big: w.slice(0, sp.i) + '▢' + w.slice(sp.i + sp.n), a: sp.r, w: ['r', 'rr'], why: 'Se escribe «' + w + '». ' + (sp.r === 'rr' ? 'La R fuerte va entre vocales: rr.' : sp.i === 0 ? 'Al principio de palabra va una sola r.' : 'Después de l, n, s va una sola r.') }; }, p: L4P_R },
+    { k: 'r-suena', s: 's2', t: function(){ var r = pick(L4RR.concat(L4RI)), ws = shuffle(L4RSUAVE).slice(0, 3);
+      return { q: '¿En qué palabra suena la R fuerte?', a: r, w: ws, why: 'En «' + r + '» la R suena fuerte. En las otras palabras la r está entre vocales y suena suave.' }; }, p: L4P_R },
+    { k: 'r-par', s: 's2', t: function(){ var it = pick(L4PAR);
+      return { q: 'Cambia la r por rr. ¿Qué palabra nueva sale?', big: it[0], a: it[1], w: [it[0], it[1].replace('rr', 'rrr'), it[0].replace('r', 'l')], why: '«' + it[0] + '» (r suave) se convierte en «' + it[1] + '» (R fuerte). ¡Son palabras distintas!' }; },
+      p: ['Una r o dos r pueden cambiar toda la palabra, como un interruptor.', 'Entre vocales, una r suena suave (pero) y dos r suenan fuerte (perro). Si cambias una por otra, sale otra palabra con otro significado.', 'coro (grupo que canta) → corro (círculo de personas).'] },
+    { k: 'r-adiv', s: 's2', t: function(){ var it = pick(L4ADIV);
+      return { q: '¿Cómo se escribe la palabra de esta adivinanza?', say: it[0], a: it[1], w: it[2], why: 'Es «' + it[1] + '».' }; }, p: L4P_R },
+    /* ---- 3. La sílaba y el diptongo ---- */
+    { k: 'sil-def', s: 's3', q: '¿Qué es una sílaba?', a: 'Un grupo de sonidos que se pronuncian en un solo golpe de voz', w: ['Una palabra muy larga', 'Una letra que no suena', 'El punto al final de una oración'], long: true, why: 'Una sílaba es un grupo de sonidos que se pronuncian en un solo golpe de voz: nu-be.', p: L4P_SIL },
+    { k: 'sil-vocal', s: 's3', q: '¿Qué tienen todas las sílabas?', a: 'Al menos una vocal', w: ['Al menos una tilde', 'Siempre tres letras', 'Una consonante al final'], why: 'Todas las sílabas tienen al menos una vocal. Algunas tienen más de una (llu-via).', p: L4P_SIL },
+    { k: 'sil-dipdef', s: 's3', q: '¿Qué es un diptongo?', a: 'Dos vocales unidas en la misma sílaba', w: ['Dos consonantes juntas', 'Una palabra de dos sílabas', 'Una sílaba con tilde'], why: 'Un diptongo son dos vocales unidas en la misma sílaba, como «via» en llu-via.', p: L4P_SIL },
+    { k: 'sil-div', s: 's3', t: function(){ var e = l4Sil(pick(L4SIL.filter(function(x){ return x.split('|')[0].indexOf('-') !== -1; }))), mal = l4MalSil(e.s);
+      if (mal.length < 2) return null;
+      return { q: '¿Cómo se divide en sílabas?', big: e.w, a: e.s.join('-'), w: mal, why: 'Se separa así: ' + e.s.join('-') + ' (' + e.s.length + ' golpes de voz).' }; }, p: L4P_SIL },
+    { k: 'sil-dip', s: 's3', t: function(){ var r = pick(L4DIP), ws = shuffle(L4NODIP).slice(0, 3).map(function(x){ return x.replace(/-/g, ''); });
+      return { q: '¿Qué palabra tiene diptongo?', a: r.replace(/-/g, ''), w: ws, why: 'En ' + r + ' hay dos vocales juntas en la misma sílaba: es un diptongo.' }; }, p: L4P_SIL },
+    /* ---- 4. Clases de palabras según el número de sílabas ---- */
+    { k: 'cla-def', s: 's4', t: function(){ var n = ri(1, 4), d = ['una sílaba', 'dos sílabas', 'tres sílabas', 'más de tres sílabas'];
+      return { q: '¿Cómo se llaman las palabras que tienen ' + d[n - 1] + '?', a: L4CLASE[n - 1].replace(/a$/, 'as'), w: L4CLASE.map(function(x){ return x.replace(/a$/, 'as'); }), why: 'Monosílabas: 1 · bisílabas: 2 · trisílabas: 3 · polisílabas: más de 3.' }; }, p: L4P_CLA },
+    { k: 'cla-palabra', s: 's4', t: function(){ var e = l4Sil(pick(L4SIL)), c = l4Clase(e.s.length);
+      return { q: '¿Qué clase de palabra es según sus sílabas?', big: e.w, a: c, w: L4CLASE, why: e.s.join('-') + ' tiene ' + e.s.length + (e.s.length === 1 ? ' sílaba' : ' sílabas') + ': es ' + c + '.' }; }, p: L4P_CLA },
+    { k: 'cla-cuantas', s: 's4', t: function(){ var e = l4Sil(pick(L4SIL));
+      return { q: '¿Cuántas sílabas tiene esta palabra?', big: e.w, n: e.s.length, max: 1, why: e.s.join('-') + ': ' + e.s.length + (e.s.length === 1 ? ' sílaba.' : ' sílabas.') }; }, p: L4P_CLA },
+    { k: 'cla-cual', s: 's4', t: function(){ var by = [[], [], [], []]; L4SIL.forEach(function(x){ var e = l4Sil(x); by[Math.min(e.s.length, 4) - 1].push(e.w); });
+      var n = ri(0, 3), r = pick(by[n]), ws = [0, 1, 2, 3].filter(function(x){ return x !== n; }).map(function(x){ return pick(by[x]); });
+      return { q: '¿Qué palabra es ' + L4CLASE[n] + '?', a: r, w: ws, why: '«' + r + '» es ' + L4CLASE[n] + '.' }; }, p: L4P_CLA },
+    /* ---- 5. La sílaba tónica y la tilde ---- */
+    { k: 'ton-def', s: 's5', t: function(){ var k = ri(0, 1);
+      return k ? { q: 'La sílaba que suena más fuerte en una palabra se llama…', a: 'sílaba tónica', w: ['sílaba átona', 'diptongo', 'tilde'], why: 'La que suena más fuerte es la sílaba tónica. Las demás son átonas.' }
+        : { q: 'Las sílabas que no suenan más fuerte se llaman…', a: 'sílabas átonas', w: ['sílabas tónicas', 'diptongos', 'tildes'], why: 'La que suena más fuerte es la tónica; las demás son átonas.' }; }, p: L4P_TON },
+    { k: 'ton-cual', s: 's5', t: function(){ var e = l4Sil(pick(L4SIL.filter(function(x){ return x.split('|')[0].indexOf('-') !== -1; })));
+      return { q: '¿Cuál es la sílaba tónica?', big: e.s.join('-'), a: e.s[e.t], w: e.s.filter(function(x, i){ return i !== e.t; }), why: 'Suena más fuerte «' + e.s[e.t] + '»: ' + e.s.map(function(x, i){ return i === e.t ? x.toUpperCase() : x; }).join('-') + '.' }; }, p: L4P_TON },
+    { k: 'ton-tilde', s: 's5', t: function(){ var e = l4Sil(pick(L4TILDE)), ok = e.w, sin = l4Plano(ok), alt = e.s.map(function(x, i){ return i === e.t ? l4Plano(x) : x; }), w2 = [];
+      e.s.forEach(function(x, i){ if (i !== e.t){ var b = alt.map(function(y, j){ return j === i ? l4Acento(l4Plano(y)) : y; }).join(''); w2.push(b); } });
+      return { q: '¿Qué palabra está bien escrita?', a: ok, w: [sin].concat(shuffle(w2).slice(0, 2)), why: 'Se escribe «' + ok + '»: la tilde va en la sílaba tónica, «' + e.s[e.t] + '».' }; }, p: L4P_TON },
+    { k: 'ton-tildedef', s: 's5', q: '¿Qué es la tilde?', a: 'Una rayita que marca el acento en algunas palabras', w: ['Dos vocales juntas en una sílaba', 'Una sílaba sin vocal', 'El punto al final de una oración'], long: true, why: 'La tilde es la rayita que se pone sobre la vocal de la sílaba tónica en algunas palabras: cha-pa-rrón.', p: L4P_TON },
+    /* ---- 6. Las noticias ---- */
+    { k: 'not-def', s: 's6', q: '¿Qué cuentan las noticias?', a: 'Hechos importantes que han ocurrido', w: ['Historias inventadas con personajes', 'La opinión de quien las escribe', 'Chistes y adivinanzas'], long: true, why: 'Las noticias cuentan hechos importantes que han ocurrido en el mundo.',
+      p: ['Una noticia es como una foto de algo que ha pasado de verdad.', 'Las noticias cuentan hechos importantes que han ocurrido. Los periodistas explican lo que ha pasado, sin dar su opinión.', '«El colegio ha abierto una biblioteca nueva» es una noticia.'] },
+    { k: 'not-opinion', s: 's6', q: '¿Cómo escriben las noticias los periodistas?', a: 'Explican lo que ha pasado, sin dar su opinión', w: ['Dicen lo que más les gusta', 'Se inventan lo que ha pasado', 'Solo ponen dibujos'], long: true, why: 'Los periodistas explican lo que ha pasado sin dar su opinión ni hacer valoraciones.',
+      p: ['Un periodista es como un árbitro: cuenta lo que pasa, sin ir con ningún equipo.', 'En una noticia se explica lo que ha pasado, sin dar opiniones ni decir si algo es bonito o feo.', '«Ganó el equipo azul» es un hecho. «El equipo azul es el mejor» es una opinión.'] },
+    { k: 'not-hecho', s: 's6', t: function(){ var h = Math.random() < .5, f = pick(h ? L4HECHO : L4VALOR);
+      return { q: '¿Esta oración cuenta un hecho o hace una valoración?', say: f, a: h ? 'Cuenta un hecho' : 'Hace una valoración', w: ['Cuenta un hecho', 'Hace una valoración'], why: h ? 'Cuenta algo que ha pasado, sin opinar.' : 'Da una opinión: dice cómo es algo para quien lo escribe.' }; },
+      p: ['Un hecho se puede comprobar; una valoración es lo que alguien piensa.', 'Un hecho cuenta lo que ha pasado. Una valoración dice si algo es bonito, feo, original, divertido…', '«Llovió ayer» → hecho. «Fue un día precioso» → valoración.'] },
+    { k: 'not-titular', s: 's6', q: '¿Qué es el titular de una noticia?', a: 'La frase que resume el contenido de la noticia', w: ['El nombre del periodista', 'La última línea de la noticia', 'La foto que la acompaña'], long: true, why: 'El titular es la frase, en letras grandes, que resume de qué trata la noticia.',
+      p: ['El titular es como el escaparate de una tienda: te enseña en un momento lo que hay dentro.', 'El titular va arriba, en letras grandes, y resume el contenido de la noticia.', '«Los alumnos de tercero plantan veinte árboles en el parque».'] },
+    { k: 'not-guion', s: 's6', q: '¿Qué preguntas ayudan a sacar lo más importante de una noticia?', a: '¿Qué hecho se cuenta?, ¿quiénes lo protagonizan?, ¿dónde tiene lugar?', w: ['¿Te gusta?, ¿es bonito?, ¿es divertido?', '¿De qué color es?, ¿cuánto pesa?, ¿cuánto cuesta?'], long: true, why: 'Para entender una noticia se busca qué ha pasado, quiénes lo protagonizan, dónde y de qué más se informa.',
+      p: ['Lee la noticia como un detective que busca pistas.', 'Para resumir una noticia, contesta: ¿qué hecho se cuenta?, ¿quiénes lo protagonizan?, ¿dónde tiene lugar? y ¿de qué más se informa?', 'Qué: plantan árboles. Quiénes: los alumnos de tercero. Dónde: en el parque.'] },
+    /* ---- 7. El pronóstico del tiempo ---- */
+    { k: 'tie-icono', s: 's7', t: function(){ var k = pick(L4TIEMPOS);
+      return { q: '¿Qué tiempo representa este dibujo?', svg: l4Tiempo(k), a: k, w: shuffle(L4TIEMPOS.filter(function(x){ return x !== k; })).slice(0, 3), why: 'El dibujo representa: ' + k.toLowerCase() + '.' }; },
+      p: ['Los dibujos del tiempo son como señales: con un vistazo sabes qué tiempo hará.', 'Sol: un círculo amarillo. Nubes: nubes grises o azules. Lluvia: gotas que caen. Tormentas: nube con rayo. Nubes y claros: sol medio tapado. Nieve: copos.', 'Una nube con un rayo amarillo significa tormentas.'] },
+    { k: 'tie-para', s: 's7', q: '¿Para qué sirve un pronóstico del tiempo?', a: 'Para saber qué tiempo hará y organizar nuestros planes', w: ['Para saber qué hora es', 'Para contar un cuento', 'Para saber cuántos años tiene alguien'], long: true, why: 'El pronóstico nos dice qué tiempo hará en los próximos días para organizarnos.',
+      p: ['Si sabes que va a llover, coges el paraguas antes de salir.', 'Un pronóstico del tiempo dice qué tiempo va a hacer en los próximos días. Sirve para organizar nuestros planes.', '«Mañana, sol y calor» → podemos ir a la playa.'] },
+    { k: 'tie-orden', s: 's7', t: function(){ var k = ri(0, 1);
+      return k ? { q: '¿Cómo se empieza un pronóstico del tiempo?', a: 'Diciendo cómo será el tiempo en general', w: ['Con un pequeño resumen', 'Con el tiempo de una sola ciudad', 'Con un chiste'], why: 'Primero lo más general («Tiempo soleado en la mayor parte de la comunidad»), luego cada zona y al final un resumen.' }
+        : { q: '¿Cómo se termina un pronóstico del tiempo?', a: 'Con un pequeño resumen', w: ['Con el tiempo de cada pueblo', 'Diciendo la hora', 'Sin decir nada más'], why: 'Se termina con un pequeño resumen, por ejemplo: «Tiempo frío pero agradable. ¡No olviden abrigarse!».' }; },
+      p: ['Un pronóstico es como un bocadillo: arriba lo general, en medio cada zona y abajo el resumen.', 'Empieza por la característica más general del tiempo, luego explica por orden cada zona y termina con un pequeño resumen.', '«Tiempo soleado. En Huelva…, en Jaén… Frío pero agradable: ¡abrigaos!»'] },
+    { k: 'tie-llevar', s: 's7', t: function(){ var o = pick([['Por la tarde, algún chubasco nos hará abrir los paraguas.', 'Un paraguas'], ['Mucho sol y temperaturas altas todo el día.', 'Gorra y crema para el sol'], ['Nieve y mucho frío en toda la región.', 'Abrigo, gorro y guantes']]);
+      return { q: 'Según el pronóstico, ¿qué te llevarías?', say: o[0], a: o[1], w: ['Un paraguas', 'Gorra y crema para el sol', 'Abrigo, gorro y guantes'], why: 'Con ese tiempo lo mejor es: ' + o[1].toLowerCase() + '.' }; },
+      p: ['El pronóstico te ayuda a vestirte bien.', 'Lee qué tiempo va a hacer y piensa qué necesitas: lluvia → paraguas; sol → gorra; frío o nieve → abrigo.', '«Chubascos» son lluvias cortas: ¡paraguas!'] },
+    /* ---- 8. Repaso: el sujeto y las comas ---- */
+    { k: 'suj-def', s: 's8', q: '¿Qué es el sujeto de una oración?', a: 'La persona, animal o cosa de la que se dice algo', w: ['Lo que se dice del sujeto', 'El punto del final', 'Una palabra con tilde'], long: true, why: 'El sujeto es de quien se habla en la oración. Lo que se dice de él es el predicado.',
+      p: ['El sujeto es el protagonista de la oración.', 'El sujeto es la persona, animal o cosa de la que se dice algo. Para encontrarlo, pregunta «¿quién?» al verbo.', 'Los niños juegan en el patio. ¿Quién juega? Los niños: es el sujeto.'] },
+    { k: 'suj-cual', s: 's8', t: function(){ var it = pick(L4SUJ), pw = it[1].split(' ');
+      return { q: '¿Cuál es el sujeto de esta oración?', say: it[0] + ' ' + it[1] + '.', a: it[0], w: [it[1], pw.slice(-2).join(' ')], why: 'Se dice algo de «' + it[0] + '»: que ' + it[1] + '. Por eso «' + it[0] + '» es el sujeto.' }; },
+      p: ['Pregunta «¿quién?» al verbo, como un detective.', 'Busca el verbo (lo que se hace) y pregúntale «¿quién?». La respuesta es el sujeto.', 'El perro corre. ¿Quién corre? El perro.'] },
+    { k: 'coma-enum', s: 's8', t: function(){ var it = pick(L4ENUM);
+      return { q: '¿Dónde están bien puestas las comas?', a: l4Enum(it, 0), w: [l4Enum(it, 1), l4Enum(it, 2), l4Enum(it, 3)], long: true, why: 'En una enumeración se pone coma entre las palabras de la lista; antes de la última va «y», sin coma.' }; },
+      p: ['Las comas de una lista son como pequeñas pausas para respirar entre cosa y cosa.', 'Cuando enumeramos varias cosas, las separamos con comas. Antes de la última se pone «y» y no se pone coma.', 'Los meses de junio, julio, agosto y septiembre suelen ser calurosos.'] },
+    { k: 'coma-para', s: 's8', q: 'En «rojo, verde, azul y amarillo», ¿para qué sirven las comas?', a: 'Para separar las palabras de una lista', w: ['Para terminar la oración', 'Para hacer una pregunta', 'Para separar las sílabas'], why: 'Las comas separan las palabras de una enumeración (una lista).',
+      p: ['Las comas de una lista son como pequeñas pausas para respirar entre cosa y cosa.', 'Usamos la coma para separar las palabras de una enumeración. Antes de la última va «y».', 'Llevo lápices, gomas, reglas y un estuche.'] }
+  ];
+  function l4Gens(s){ return L4B.filter(function(e){ return e.s === s; }).map(function(e){ return function(){
+    for (var g = 0; g < 10; g++){ var o = e.t ? e.t() : e; if (!o) continue; var ex = {}; ['big', 'say', 'long', 'svg', 'max'].forEach(function(k){ if (o[k] != null) ex[k] = o[k]; });
+      var q = o.n != null ? num(o.q, o.n, o.why, ex) : choice(o.q, o.a, o.w, o.why, ex); q.key = e.k + '|' + o.q + '|' + (o.big || '') + '|' + (o.say || '') + '|' + (o.svg || '') + '|' + (o.n != null ? o.n : o.a); return q; }
+  }; }); }
+  var GL4C = l4Gens('s1'), GL4R = l4Gens('s2'), GL4S = l4Gens('s3'), GL4K = l4Gens('s4'), GL4T = l4Gens('s5'), GL4N = l4Gens('s6'), GL4P = l4Gens('s7'), GL4O = l4Gens('s8');
+
   var LENGUA = [
     { id: 'l1', name: 'Tema 1', title: 'La comunicación, el sonido K, los poemas, los antónimos y la G suave', secs: [
       { id: 's1', name: 'La comunicación', desc: 'Sonidos, gestos, imágenes y lenguas', gens: GL1 },
@@ -1702,6 +1858,16 @@
       { id: 's4', name: 'El sonido J', desc: 'ja, jo, ju · je, ji · ge, gi', gens: GL3J },
       { id: 's5', name: 'Las retahílas', desc: 'Poemas encadenados', gens: GL3R },
       { id: 's6', name: 'El programa de una fiesta', desc: 'Leer y hacer un programa solidario', gens: GL3F }
+    ] },
+    { id: 'l4', name: 'Tema 4', title: 'Palabras colectivas, la R fuerte, la sílaba, la tilde y las noticias', secs: [
+      { id: 's1', name: 'Palabras colectivas', desc: 'Un conjunto en una sola palabra', gens: GL4C },
+      { id: 's2', name: 'El sonido R fuerte', desc: 'r al principio y tras l, n, s · rr entre vocales', gens: GL4R },
+      { id: 's3', name: 'La sílaba y el diptongo', desc: 'Dividir en sílabas y encontrar diptongos', gens: GL4S },
+      { id: 's4', name: 'Clases de palabras por sus sílabas', desc: 'Monosílabas, bisílabas, trisílabas y polisílabas', gens: GL4K },
+      { id: 's5', name: 'La sílaba tónica y la tilde', desc: 'La sílaba que suena más fuerte', gens: GL4T },
+      { id: 's6', name: 'Las noticias', desc: 'Hechos, valoraciones y titulares', gens: GL4N },
+      { id: 's7', name: 'El pronóstico del tiempo', desc: 'Dibujos del tiempo y cómo se escribe', gens: GL4P },
+      { id: 's8', name: 'Repaso: sujeto y comas', desc: 'El sujeto y las comas de una lista', gens: GL4O }
     ] }
   ];
 
@@ -4332,6 +4498,104 @@
         ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas del tema, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
       ] }
     ] },
+    'lengua-l4': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Lengua del tema 4: las palabras colectivas, el sonido R fuerte, la sílaba, la tilde, las noticias y el pronóstico del tiempo. Son 8 sesiones cortitas: haz una cada día y en orden. Lee con calma, contesta las preguntas de «¡Ahora tú!» y luego practica.', parts: [
+      { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · Palabras colectivas', time: '15 min', goal: 'Saber qué son las palabras colectivas y reconocerlas.',
+        words: [['palabra colectiva', 'la que en singular nombra un conjunto de seres o cosas'], ['conjunto', 'grupo de varias cosas o seres']],
+        b: [
+        ['p', 'Las **palabras colectivas** son las que, **en singular**, nombran un **conjunto** de seres o de cosas.'],
+        ['list', ['**Rebaño**: conjunto de ovejas.', '**Enjambre**: conjunto de abejas.', '**Vajilla**: conjunto de platos, vasos y tazas.', '**Ramo**: conjunto de flores.', '**Equipo**: conjunto de jugadores.', '**Coro**: conjunto de personas que cantan juntas.', '**Bosque**: conjunto de árboles.', '**Racimo**: conjunto de uvas unidas en un mismo tallo.']],
+        ['trick', 'Una palabra colectiva es como una caja: es **una sola** palabra, pero dentro hay **muchos**.'],
+        ['oops', '«Ovejas» no es colectiva: está en plural y nombra varias ovejas. «Rebaño» sí lo es: en singular ya nombra a todas juntas.'],
+        ['ex', 'Carolina juega en un **equipo** de fútbol. Mi hermano canta en el **coro** del colegio. El perro cuida el **rebaño** de ovejas.'],
+        ['try', ['¿Cómo se llama un conjunto de músicos?', 'Orquesta.']],
+        ['try', ['¿Cuál es colectiva: playa, torre, vajilla?', 'Vajilla.']]
+      ] },
+      { sec: 'p2', secs: ['s2'], title: 'Sesión 2 · El sonido R fuerte', time: '20 min', goal: 'Saber cuándo se escribe r y cuándo rr para el sonido R fuerte.',
+        words: [['R fuerte', 'el sonido de «ratón» y «perro»'], ['rr', 'se escribe entre vocales'], ['r', 'al principio de palabra y después de l, n, s']],
+        b: [
+        ['p', 'El sonido R fuerte (el de **r**atón y pe**rr**o) se escribe de dos formas:'],
+        ['list', ['Con **r** al **principio de palabra**: **r**equesón, **r**iqueza, **r**emo, **r**egión, **r**ayos.', 'Con **r** después de **l, n, s**: al**r**ededor, en**r**ollar, son**r**isa, en**r**edo.', 'Con **rr** **entre vocales**: te**rr**eno, co**rr**edor, ca**rr**etilla, ba**rr**a, co**rr**iente.']],
+        ['trick', 'La **rr** solo vive **entre dos vocales**. Nunca va al principio de una palabra.'],
+        ['p', 'Una r entre vocales suena **suave**; dos r suenan **fuerte**. ¡Y cambian la palabra!'],
+        ['calc', 'coro   → corro\ncaro   → carro\ncareta → carreta\npero   → perro'],
+        ['ex', 'Adivinanzas del libro: conjunto de uvas → **racimo** · herramienta para cortar madera → **sierra** · dulce navideño con almendras → **turrón**.'],
+        ['oops', '«Alrededor» y «enredo» llevan **una sola r**, aunque suene fuerte, porque va después de l y de n.'],
+        ['try', ['Completa con r o rr: te▢eno · ▢emo · en▢ollar · ca▢etilla', 'terreno · remo · enrollar · carretilla.']],
+        ['try', ['Cambia la r por rr en «pero». ¿Qué palabra sale?', 'Perro.']]
+      ] },
+      { sec: 'p3', secs: ['s3', 's4'], title: 'Sesión 3 · La sílaba, el diptongo y las clases de palabras', time: '20 min', goal: 'Dividir palabras en sílabas, encontrar diptongos y clasificar las palabras por su número de sílabas.',
+        words: [['sílaba', 'grupo de sonidos que se pronuncian en un solo golpe de voz'], ['diptongo', 'dos vocales unidas en la misma sílaba'], ['monosílaba', '1 sílaba'], ['bisílaba', '2 sílabas'], ['trisílaba', '3 sílabas'], ['polisílaba', 'más de 3 sílabas']],
+        b: [
+        ['p', 'Las palabras se pueden dividir en **sílabas**. Una sílaba es un grupo de sonidos que se pronuncian en **un solo golpe de voz**: **nu-be**.'],
+        ['p', 'En todas las sílabas hay **al menos una vocal**. Algunas tienen más de una: **llu-via**. Dos vocales unidas en la misma sílaba forman un **diptongo**.'],
+        ['ex', 'Con diptongo: **nie**-ve, **puen**-te, a-**vión**, de-**sier**-to, **miel**, **vien**-to.\nSin diptongo: ca-lor, ár-bol, sol, a-zú-car.'],
+        ['trick', 'Da una **palmada** por cada sílaba: ma-ri-po-sa → 4 palmadas.'],
+        ['p', 'Según su número de sílabas, las palabras son:'],
+        ['list', ['**Monosílabas** (1): sol, mar.', '**Bisílabas** (2): agua, lirio, huerto.', '**Trisílabas** (3): geranio, tulipán.', '**Polisílabas** (más de 3): amapola, margarita, agricultura.']],
+        ['oops', 'En «a-gua» la u y la a van juntas en la misma sílaba: es un diptongo, así que «agua» tiene **2** sílabas, no 3.'],
+        ['try', ['Divide en sílabas: desierto', 'de-sier-to (3 sílabas, con diptongo en «sier»).']],
+        ['try', ['¿Qué clase de palabra es «bicicleta»?', 'Polisílaba: bi-ci-cle-ta tiene 4 sílabas.']]
+      ] },
+      { sec: 'p4', secs: ['s5'], title: 'Sesión 4 · La sílaba tónica y la tilde', time: '15 min', goal: 'Encontrar la sílaba tónica y saber qué es la tilde.',
+        words: [['sílaba tónica', 'la que suena más fuerte'], ['sílabas átonas', 'las demás'], ['acento', 'la fuerza de la voz en la sílaba tónica'], ['tilde', 'rayita que marca el acento en algunas palabras']],
+        b: [
+        ['p', 'La sílaba que suena **más fuerte** es la **sílaba tónica**: tor-**men**-ta. Las demás son **átonas**.'],
+        ['p', 'Sobre la sílaba tónica recae el **acento**. En algunas palabras el acento se marca con una **tilde**: cha-pa-**rrón**.'],
+        ['trick', 'Para encontrar la tónica, **llama** a la palabra como si estuviera lejos: «¡pa-LO-maaa!». La que alargas es la tónica.'],
+        ['ex', 've-**ra**-no · pa-**lo**-ma · cas-**ta**-ño · ven-da-**val** · bi-ci-**cle**-ta'],
+        ['ex', 'Con tilde: a-**zú**-car · cal-ce-**tín** · **pá**-ja-ros · co-ra-**zón** · he-li-**cóp**-te-ro · ti-bu-**rón** · hi-po-**pó**-ta-mo · **á**-gui-la'],
+        ['oops', 'La tilde va **siempre** sobre la vocal de la sílaba tónica: es co-ra-**zón**, no «córazon».'],
+        ['tip', 'Juego del libro: une las sílabas tónicas de cir-**cui**-to, **dá**-til, a-cei-**tu**-na, **plá**-ta-no, ca-**ne**-la y pa-**ta**-ta… ¡sale «Cuida tu planeta»!'],
+        ['try', ['¿Cuál es la sílaba tónica de «paloma»?', '«lo»: pa-LO-ma.']],
+        ['try', ['Pon la tilde: azucar · calcetin · corazon', 'azúcar · calcetín · corazón.']]
+      ] },
+      { sec: 'p5', secs: ['s6'], title: 'Sesión 5 · Las noticias', time: '15 min', goal: 'Saber qué es una noticia, distinguir un hecho de una valoración y conocer sus partes.',
+        words: [['noticia', 'texto que cuenta un hecho importante que ha ocurrido'], ['periodista', 'persona que escribe las noticias'], ['hecho', 'algo que ha pasado de verdad'], ['valoración', 'lo que alguien opina de algo'], ['titular', 'frase que resume la noticia']],
+        b: [
+        ['p', 'Las **noticias** cuentan **hechos importantes** que han ocurrido en el mundo. Los **periodistas** explican lo que ha pasado **sin dar su opinión** ni hacer valoraciones.'],
+        ['list', ['**Hecho**: cuenta lo que ha pasado. «El colegio ha abierto una nueva biblioteca».', '**Valoración**: da una opinión. «La nueva biblioteca es preciosa».']],
+        ['trick', 'Si la frase dice si algo es **bonito, feo, original, divertido, el mejor…**, es una **valoración**.'],
+        ['p', 'El **titular** es la frase en letras grandes que **resume** la noticia. Para sacar lo más importante, contesta este guion:'],
+        ['list', ['1. ¿Qué hecho se cuenta?', '2. ¿Quiénes lo protagonizan?', '3. ¿Dónde tiene lugar?', '4. ¿De qué más se informa?']],
+        ['try', ['«El equipo ganó el partido por 2 a 1». ¿Hecho o valoración?', 'Hecho: cuenta lo que pasó.']],
+        ['try', ['«Fue el partido más emocionante del año». ¿Hecho o valoración?', 'Valoración: es una opinión.']]
+      ] },
+      { sec: 'p6', secs: ['s7'], title: 'Sesión 6 · El pronóstico del tiempo', time: '15 min', goal: 'Reconocer los dibujos del tiempo y saber cómo se hace un pronóstico.',
+        words: [['pronóstico del tiempo', 'lo que se dice que hará en los próximos días'], ['chubasco', 'lluvia fuerte y corta'], ['nubes y claros', 'nubes con ratos de sol']],
+        b: [
+        ['p', 'A menudo necesitamos saber **qué tiempo hará** para organizar nuestros planes. Para eso sirve el **pronóstico del tiempo**.'],
+        ['list', ['☀️ **Sol**', '🌧️ **Lluvia**', '⛈️ **Tormentas**', '⛅ **Nubes y claros**', '☁️ **Nubes**', '🌨️ **Nieve**']],
+        ['p', 'Para escribir un pronóstico:'],
+        ['list', ['1.º Empieza por lo **más general**: «Tiempo soleado en la mayor parte de la comunidad».', '2.º Explica **por orden** el tiempo de cada zona: «En Huelva…, en Jaén…».', '3.º Termina con un **pequeño resumen**: «Tiempo frío pero agradable. ¡No olviden abrigarse!».']],
+        ['trick', 'Un pronóstico es como un bocadillo: arriba lo general, en medio las zonas y abajo el resumen.'],
+        ['try', ['Si el pronóstico dice «chubascos por la tarde», ¿qué llevas?', 'Un paraguas.']],
+        ['try', ['¿Con qué se termina un pronóstico?', 'Con un pequeño resumen.']]
+      ] },
+      { sec: 'p7', secs: ['s8'], title: 'Sesión 7 · Repaso: el sujeto y las comas', time: '15 min', goal: 'Encontrar el sujeto de una oración y poner bien las comas de una lista.',
+        words: [['sujeto', 'persona, animal o cosa de la que se dice algo'], ['predicado', 'lo que se dice del sujeto'], ['enumeración', 'lista de varias cosas']],
+        b: [
+        ['p', 'El **sujeto** es la persona, animal o cosa **de la que se dice algo**. Para encontrarlo, pregunta «¿quién?» al verbo.'],
+        ['ex', '**Las gafas de sol** protegen los ojos del sol. ¿Qué protege los ojos? Las gafas de sol: **es el sujeto**.'],
+        ['p', 'Cuando hacemos una **lista** (enumeración), separamos las palabras con **comas**. Antes de la última se pone **«y»**, sin coma.'],
+        ['calc', 'Los meses de junio, julio, agosto y septiembre\nsuelen ser calurosos.'],
+        ['oops', 'No pongas coma antes de «y»: «junio, julio, agosto, y septiembre» está mal.'],
+        ['try', ['¿Cuál es el sujeto? «Los niños juegan en el patio».', 'Los niños.']],
+        ['try', ['Pon las comas: Compré peras manzanas plátanos y uvas.', 'Compré peras, manzanas, plátanos y uvas.']]
+      ] },
+      { sec: 'p8', secs: [], modo: true, title: 'Sesión 8 · Repaso final', time: '20 min', goal: 'Comprobar que lo sabes todo y hacer el MODO EXAMEN.',
+        b: [
+        ['p', 'Antes del MODO EXAMEN, repasa esta lista. Si dudas en algo, vuelve a esa sesión:'],
+        ['list', ['¿Sé qué son las palabras colectivas? → Sesión 1', '¿Sé cuándo se escribe r y cuándo rr? → Sesión 2', '¿Sé dividir en sílabas, encontrar diptongos y clasificar las palabras? → Sesión 3', '¿Encuentro la sílaba tónica y sé qué es la tilde? → Sesión 4', '¿Sé qué es una noticia y distingo un hecho de una valoración? → Sesión 5', '¿Conozco los dibujos y las partes del pronóstico del tiempo? → Sesión 6', '¿Encuentro el sujeto y pongo bien las comas? → Sesión 7']],
+        ['trick', 'En el examen, da palmadas bajito para contar sílabas y di las palabras en voz baja para oír la R fuerte y la sílaba tónica.'],
+        ['p', 'Cuando lo tengas todo, haz el **MODO EXAMEN**: 20 preguntas del tema, con la profe para ayudarte si te atascas. Haz varios: cada vez salen preguntas distintas, hasta que hayan salido todos los conceptos.']
+      ] },
+      { sec: 'px', secs: [], extra: true, title: 'Extra · Repaso del trimestre', goal: 'El libro trae un repaso de todo el trimestre. Aquí tienes un resumen para refrescarlo.',
+        b: [
+        ['list', ['**Sinónimos**: significan lo mismo (comienzo y principio). **Antónimos**: lo contrario (antiguo y moderno).', '**Polisémicas**: una palabra con varios significados (sierra, entrada).', '**Colectivas**: un conjunto en singular (rebaño, vajilla).', 'Sonido **K**: ca, co, cu, que, qui · **G suave**: ga, go, gu, gue, gui, güe, güi · **J**: ja, jo, ju, je, ji, ge, gi · **R fuerte**: r, rr.']],
+        ['try', ['Ordena las sílabas: re · al · dor · de', 'al-re-de-dor: alrededor.']],
+        ['try', ['Ordena las sílabas: du · rra · ce · ra', 'ce-rra-du-ra: cerradura.']]
+      ] }
+    ] },
     'lengua-l1': { plan: true, intro: '¡Hola! Este es tu plan para preparar el examen de Lengua del tema 1. Son 9 sesiones cortitas: haz una cada día y en orden. Lee con calma, mira los ejemplos, contesta las preguntas de «¡Ahora tú!» y luego practica. En la barra de palabras clave puedes buscar qué significa cada palabra importante.', parts: [
       { sec: 'p1', secs: ['s1'], title: 'Sesión 1 · La comunicación', time: '15 min', goal: 'Saber qué es comunicarse y las formas de hacerlo: sonidos, gestos, imágenes y lenguaje.',
         words: [['comunicarse', 'hacer saber a los demás lo que pensamos, sentimos o queremos'], ['gesto', 'movimiento de la cara o de las manos que quiere decir algo'], ['lenguaje', 'comunicarnos con palabras, hablando o escribiendo'], ['lengua', 'el idioma que usamos: español, inglés, francés…'], ['lengua de signos', 'la que usan las personas sordas, con las manos']],
@@ -6747,6 +7011,7 @@
   /* ---- Tema 4: todo sale de los apuntes ---- */
   MODO['mates-t4'] = T4B;
   MODO['lengua-l3'] = L3B;
+  MODO['lengua-l4'] = L4B;
   /* señales dibujadas para Lengua: peligro (triángulo con borde rojo), prohibido (círculo con borde rojo) e información (rectángulo azul) */
   function mSign(kind, v){
     var s = '<svg viewBox="0 0 120 120" role="img" aria-label="Señal de tráfico" class="sign">', k = '#1E2433';
