@@ -570,7 +570,7 @@
             <summary>¿Cómo se juega?</summary>
             <p>Aparece una multiplicación y 5 naves con números. Toca la nave con la respuesta correcta: necesita 3 disparos para explotar. Si disparas a una equivocada, pierdes una vida y te enseño el resultado correcto. También pierdes una vida si se acaban los 10 segundos o una nave te alcanza. Tienes 3 vidas. Consigue 20 aciertos para superar el nivel. En «ELIGE TÚ» puedes practicar solo las tablas que quieras.</p>
             <p><b>Misiles:</b> con 3 aciertos seguidos, tu próximo disparo a la respuesta correcta lanza misiles y explotan todas las naves de golpe.</p>
-            <p><b>Ataque nuclear:</b> si aciertas 5 seguidas en menos de 10 segundos en total, se enciende un botón. Púlsalo cuando quieras: destruye todas las naves y cuenta como acierto.</p>
+            <p><b>Ataque nuclear:</b> si aciertas 5 seguidas y contestas cada una en 5 segundos o menos (con la barra en verde), se enciende un botón. Púlsalo cuando quieras: destruye todas las naves y cuenta como acierto.</p>
           </details>
         </div>
       </div>
@@ -667,8 +667,8 @@
   var TAP_GRACE_MS = 500;    // al salir naves nuevas se ignoran los toques que sobran de la anterior
   var OPTIONS = 5;           // naves (respuestas) por pregunta
   var MISSILE_STREAK = 3;    // aciertos seguidos que cargan los misiles
-  var NUKE_STREAK = 5;       // aciertos seguidos...
-  var NUKE_MS = 10000;       // ...en menos de este tiempo de juego, que encienden el ataque nuclear
+  var NUKE_STREAK = 5;       // respuestas rápidas seguidas que encienden el ataque nuclear
+  var FAST_MS = 5000;        // rápida = contestada en 5 s o menos (mientras la barra está verde)
   var GOAL = 20;
   var LIVES_START = 3;
   var TIME_LIMIT = 10000; // ms
@@ -893,7 +893,8 @@
     tapFrom:0,
     combo:0,         // aciertos seguidos hacia los próximos misiles
     armed:false,     // misiles cargados
-    fast:[],         // lo que ha tardado en cada uno de los últimos aciertos seguidos (ms)
+    fast:0,          // respuestas rápidas seguidas
+    answerMs:0,      // lo que ha tardado en dar el primer disparo a la correcta
     nukeReady:false,
     blast:null       // ataque de misiles en marcha: { t, missiles, end }
   };
@@ -1346,7 +1347,7 @@
     nukeBtn.hidden = !state.nukeReady;
   }
   function resetStreak(){
-    state.combo = 0; state.armed = false; state.fast = [];
+    state.combo = 0; state.armed = false; state.fast = 0;
     updatePowers();
   }
   /* apunta un acierto en las rachas (con misiles no suma para los siguientes misiles) */
@@ -1358,10 +1359,8 @@
       state.combo += 1;
       if (state.combo >= MISSILE_STREAK){ state.combo = 0; state.armed = true; power = true; }
     }
-    state.fast.push(performance.now() - state.questionStartTime);
-    if (state.fast.length > NUKE_STREAK) state.fast.shift();
-    var sum = state.fast.reduce(function(a,b){ return a+b; }, 0);
-    if (state.fast.length === NUKE_STREAK && sum < NUKE_MS){ state.nukeReady = true; state.fast = []; power = true; }
+    state.fast = state.answerMs <= FAST_MS ? state.fast + 1 : 0;
+    if (state.fast >= NUKE_STREAK){ state.nukeReady = true; state.fast = 0; power = true; }
     if (power) playPower();
     updatePowers();
   }
@@ -1436,7 +1435,7 @@
     if (!state.nukeReady || state.screen !== 'playing' || state.paused || state.blast || state.revealLeft > 0) return;
     ensureAudio();
     state.nukeReady = false;
-    state.fast = [];
+    state.fast = 0;
     updatePowers();
     playNuke();
     launchMissiles(3);
@@ -1572,6 +1571,7 @@
 
   function hitShip(ship){
     var p = playerPos();
+    if (ship.correct && ship.hp === 3) state.answerMs = performance.now() - state.questionStartTime;
     if (ship.correct && state.armed){
       countStreak(true);
       launchMissiles(1);
