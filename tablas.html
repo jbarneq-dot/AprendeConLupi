@@ -155,6 +155,66 @@
   }
   .icon-btn:focus-visible{ outline:2px solid var(--neon-cyan); }
 
+  .combo-chip{ display:flex; align-items:center; gap:3px; padding:6px 6px; }
+  .combo-chip i{ width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.18); }
+  .combo-chip i.on{ background:var(--neon-yellow); box-shadow:0 0 7px var(--neon-yellow); }
+
+  /* botones de abajo: ataque nuclear a la izquierda, pausa a la derecha, la nave en medio */
+  .hud-bottom{
+    margin-top:auto;
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+  }
+  .pause-btn, .nuke-btn{
+    pointer-events:auto;
+    touch-action:manipulation;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:800;
+    border-radius:14px;
+    cursor:pointer;
+  }
+  .pause-btn{
+    margin-left:auto;
+    min-height:48px;
+    padding:0 14px;
+    font-size:16px;
+    display:flex; align-items:center; gap:7px;
+    color:var(--ink);
+    background:#3a2d63;
+    border:2px solid rgba(255,255,255,0.45);
+  }
+  .pause-btn::before{ content:""; width:4px; height:15px; border:solid currentColor; border-width:0 4px; box-sizing:content-box; }
+  .nuke-btn{
+    min-height:56px;
+    max-width:118px;
+    padding:4px 12px;
+    font-size:16px;
+    line-height:1.05;
+    text-transform:uppercase;
+    color:#2b0008;
+    background:radial-gradient(circle at 50% 30%, #fff27a, #ffb300 55%, #ff5a1f);
+    border:3px solid #fff;
+    box-shadow:0 0 16px 4px rgba(255,170,0,0.85);
+    animation:nukeGlow 0.9s ease-in-out infinite alternate;
+  }
+  @keyframes nukeGlow{ to{ box-shadow:0 0 30px 11px rgba(255,120,0,0.95); transform:scale(1.05); } }
+  .pause-btn:focus-visible, .nuke-btn:focus-visible{ outline:3px solid var(--neon-cyan); outline-offset:2px; }
+  .missile-chip{
+    position:absolute;
+    left:50%; bottom:92px;
+    transform:translateX(-50%);
+    font-family:'Press Start 2P', monospace;
+    font-size:11px;
+    white-space:nowrap;
+    padding:7px 10px;
+    border-radius:8px;
+    color:#fff;
+    background:#d4143c;
+    border:2px solid #ffd1da;
+    box-shadow:0 0 14px rgba(255,56,96,0.8);
+  }
+
   .question-box{
     margin-top:10px;
     text-align:center;
@@ -399,7 +459,7 @@
   [hidden]{ display:none !important; }
 
   @media (prefers-reduced-motion: reduce){
-    * { animation-duration:0.001ms !important; }
+    * { animation:none !important; }
   }
 </style>
 
@@ -479,12 +539,17 @@
         <div class="hud-row">
           <span class="hud-chip" id="levelChip">NIVEL 1</span>
           <span class="hud-chip" id="aciertosChip">0/20</span>
+          <span class="hud-chip combo-chip" id="comboChip" role="img" aria-label="Racha"><i></i><i></i><i></i></span>
           <span class="hud-lives" id="livesChip" aria-label="vidas">🚀🚀🚀</span>
-          <button class="icon-btn" id="pauseBtn" type="button" aria-label="Pausa">⏸</button>
         </div>
         <div class="question-box">
           <div class="question-text" id="questionText">3 × 4 = ?</div>
           <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        </div>
+        <div class="missile-chip" id="missileChip" hidden>¡MISILES LISTOS!</div>
+        <div class="hud-bottom">
+          <button class="nuke-btn" id="nukeBtn" type="button" hidden>Ataque nuclear</button>
+          <button class="pause-btn" id="pauseBtn" type="button">Pausa</button>
         </div>
       </div>
 
@@ -503,7 +568,9 @@
           <p class="tts-hint" id="ttsHintMenu" hidden>🔇 La lectura en voz alta no está disponible en este navegador o dispositivo.</p>
           <details class="howto">
             <summary>¿Cómo se juega?</summary>
-            <p>Aparece una multiplicación y 3 naves con números. Toca la nave con la respuesta correcta: necesita 3 disparos para explotar. Si disparas a una equivocada, pierdes una vida y te enseño el resultado correcto. También pierdes una vida si se acaban los 10 segundos o una nave te alcanza. Tienes 3 vidas. Consigue 20 aciertos para superar el nivel. En «ELIGE TÚ» puedes practicar solo las tablas que quieras.</p>
+            <p>Aparece una multiplicación y 5 naves con números. Toca la nave con la respuesta correcta: necesita 3 disparos para explotar. Si disparas a una equivocada, pierdes una vida y te enseño el resultado correcto. También pierdes una vida si se acaban los 10 segundos o una nave te alcanza. Tienes 3 vidas. Consigue 20 aciertos para superar el nivel. En «ELIGE TÚ» puedes practicar solo las tablas que quieras.</p>
+            <p><b>Misiles:</b> con 3 aciertos seguidos, tu próximo disparo a la respuesta correcta lanza misiles y explotan todas las naves de golpe.</p>
+            <p><b>Ataque nuclear:</b> si aciertas 5 seguidas en menos de 10 segundos en total, se enciende un botón. Púlsalo cuando quieras: destruye todas las naves y cuenta como acierto.</p>
           </details>
         </div>
       </div>
@@ -598,6 +665,10 @@
   var PRACTICE = 0;          // «nivel» especial: las tablas que elige el niño
   var REVEAL_SECS = 1.8;     // tras un fallo, tiempo que se ve el resultado correcto
   var TAP_GRACE_MS = 500;    // al salir naves nuevas se ignoran los toques que sobran de la anterior
+  var OPTIONS = 5;           // naves (respuestas) por pregunta
+  var MISSILE_STREAK = 3;    // aciertos seguidos que cargan los misiles
+  var NUKE_STREAK = 5;       // aciertos seguidos...
+  var NUKE_MS = 10000;       // ...en menos de este tiempo de juego, que encienden el ataque nuclear
   var GOAL = 20;
   var LIVES_START = 3;
   var TIME_LIMIT = 10000; // ms
@@ -730,6 +801,22 @@
     noise.start(t); noise.stop(t+dur+0.02);
     tone('sine', 140, 40, dur, 0.25, t);
   }
+  function playMissile(){
+    if (!state.soundOn) return;
+    tone('sawtooth', 180, 900, 0.45, 0.07);
+    tone('square', 90, 300, 0.45, 0.05);
+  }
+  function playPower(){
+    if (!state.soundOn) return;
+    var ctx = ensureAudio(); if (!ctx) return;
+    [523.25, 783.99, 1046.5].forEach(function(f, i){ tone('square', f, f, 0.1, 0.1, ctx.currentTime + i*0.07); });
+  }
+  function playNuke(){
+    if (!state.soundOn) return;
+    var ctx = ensureAudio(); if (!ctx) return;
+    tone('sawtooth', 300, 800, 0.35, 0.09);
+    tone('sawtooth', 300, 800, 0.35, 0.09, ctx.currentTime + 0.36);
+  }
   function playClank(){
     if (!state.soundOn) return;
     tone('triangle', 170, 90, 0.12, 0.22);
@@ -803,7 +890,12 @@
     voiceOn:true,
     tables:[],       // tablas elegidas para practicar
     revealLeft:0,
-    tapFrom:0
+    tapFrom:0,
+    combo:0,         // aciertos seguidos hacia los próximos misiles
+    armed:false,     // misiles cargados
+    fast:[],         // lo que ha tardado en cada uno de los últimos aciertos seguidos (ms)
+    nukeReady:false,
+    blast:null       // ataque de misiles en marcha: { t, missiles, end }
   };
   var settings = loadSettings();
   if (typeof settings.soundOn === 'boolean') state.soundOn = settings.soundOn;
@@ -923,6 +1015,9 @@
   var lasers = [];   // {x1,y1,x2,y2,until}
   var particles = []; // {x,y,vx,vy,life,maxLife,color,r}
   var floaters = [];  // {x,y,text,until,color}
+  var booms = [];     // explosiones grandes: {x,y,r,life,maxLife,color}
+  var shake = 0;      // segundos de temblor que quedan
+  var CALM = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
   /* ===================== DOM ===================== */
   var canvas = document.getElementById('game');
@@ -961,6 +1056,9 @@
   var backToPickerBtn = document.getElementById('backToPickerBtn');
   var studyCloseBtn = document.getElementById('studyCloseBtn');
   var voiceBtn = document.getElementById('voiceBtn');
+  var comboChip = document.getElementById('comboChip');
+  var missileChip = document.getElementById('missileChip');
+  var nukeBtn = document.getElementById('nukeBtn');
   var practiceOverlay = document.getElementById('practiceOverlay');
   var practicePicker = document.getElementById('practicePicker');
   var practiceSum = document.getElementById('practiceSum');
@@ -1072,6 +1170,11 @@
     ctx2d.closePath();
     ctx2d.fill();
 
+    if (state.armed && state.screen === 'playing'){
+      drawMissile(-19, 4, -Math.PI/2, 0.8);
+      drawMissile(19, 4, -Math.PI/2, 0.8);
+    }
+
     // hull
     ctx2d.shadowColor = 'rgba(8,247,254,0.8)';
     ctx2d.shadowBlur = 14;
@@ -1132,13 +1235,14 @@
       correct+a, correct-a, correct+b, correct-b,
       a+b, correct+10, correct-10
     ];
-    var set = [];
-    for (var i=0;i<raw.length && set.length<2;i++){
+    raw = shuffle(raw); // al azar, para que la correcta no quede siempre en medio
+    var need = OPTIONS - 1, set = [];
+    for (var i=0;i<raw.length && set.length<need;i++){
       var v = raw[i];
       if (v>0 && v!==correct && set.indexOf(v)===-1) set.push(v);
     }
     var guard = 0;
-    while (set.length<2 && guard<60){
+    while (set.length<need && guard<400){
       var off = randInt(1,9) * (Math.random()<0.5?1:-1);
       var v2 = correct+off;
       if (v2>0 && v2!==correct && set.indexOf(v2)===-1) set.push(v2);
@@ -1153,15 +1257,17 @@
   }
 
   function makeShip(index, num, isCorrect, count){
-    var margin = 46;
-    var slot = (cssW - margin*2) / count;
-    var x = margin + slot*index + slot/2 + randInt(-10,10);
-    x = clamp(x, margin, cssW-margin);
+    var slot = (cssW - 16) / count;
+    var r = clamp(slot*0.42, 18, 38);
+    var x = 8 + slot*(index+0.5) + randInt(-2,2);
+    var y = PLAY_TOP + r + (index%2 ? r*0.7 : 0) + randInt(0,6);
+    // ninguna nave llega abajo antes de que se acaben los 10 segundos
+    var room = playerPos().y - 12 - r - y;
     return {
       x:x,
-      y: PLAY_TOP - randInt(0,12) - index*6,
-      vy: levelBaseSpeed(state.level),
-      r: 30,
+      y:y,
+      vy: Math.min(levelBaseSpeed(state.level), room / (TIME_LIMIT/1000 + 0.3)),
+      r: r,
       num:num,
       correct:isCorrect,
       hp:3,
@@ -1230,6 +1336,157 @@
     }
   }
 
+  /* ===================== RACHAS Y ATAQUES ===================== */
+  function updatePowers(){
+    for (var i=0;i<comboChip.children.length;i++){
+      comboChip.children[i].className = (state.armed || i < state.combo) ? 'on' : '';
+    }
+    comboChip.setAttribute('aria-label', state.armed ? 'Misiles listos' : 'Racha: ' + state.combo + ' de ' + MISSILE_STREAK);
+    missileChip.hidden = !state.armed;
+    nukeBtn.hidden = !state.nukeReady;
+  }
+  function resetStreak(){
+    state.combo = 0; state.armed = false; state.fast = [];
+    updatePowers();
+  }
+  /* apunta un acierto en las rachas (con misiles no suma para los siguientes misiles) */
+  function countStreak(usedMissiles){
+    var power = false;
+    if (usedMissiles){
+      state.armed = false; state.combo = 0;
+    } else {
+      state.combo += 1;
+      if (state.combo >= MISSILE_STREAK){ state.combo = 0; state.armed = true; power = true; }
+    }
+    state.fast.push(performance.now() - state.questionStartTime);
+    if (state.fast.length > NUKE_STREAK) state.fast.shift();
+    var sum = state.fast.reduce(function(a,b){ return a+b; }, 0);
+    if (state.fast.length === NUKE_STREAK && sum < NUKE_MS){ state.nukeReady = true; state.fast = []; power = true; }
+    if (power) playPower();
+    updatePowers();
+  }
+  function showSolution(){
+    questionText.textContent = state.question.a + ' × ' + state.question.b + ' = ' + state.question.answer;
+    questionText.classList.add('reveal');
+  }
+  /* lanza misiles contra todas las naves; el juego y el reloj se paran hasta que explotan */
+  function launchMissiles(perShip){
+    var p = playerPos(), missiles = [], last = 0;
+    shuffle(state.ships).forEach(function(s, i){
+      for (var k=0;k<perShip;k++){
+        var start = i*0.07 + k*0.17;
+        var side = (k - (perShip-1)/2) * 70 + (s.x < p.x ? -1 : 1) * randInt(30,70);
+        missiles.push({ ship:s, start:start, dur:0.55, kill:k === perShip-1, done:false,
+          x1:p.x + (i%2 ? 16 : -16), y1:p.y - 10,
+          cx:clamp((p.x+s.x)/2 + side, 10, cssW-10), cy:(p.y+s.y)/2 + 20,
+          x2:s.x + (k - (perShip-1)/2)*s.r*0.5, y2:s.y });
+        last = Math.max(last, start + 0.55);
+      }
+    });
+    state.blast = { t:0, missiles:missiles, end:last + 0.7 };
+    showSolution();
+    playMissile();
+  }
+  function missilePoint(m, t){
+    var e = t*t*(1.6-0.6*t), u = 1-e; // sale despacio y acelera
+    return {
+      x: u*u*m.x1 + 2*u*e*m.cx + e*e*m.x2,
+      y: u*u*m.y1 + 2*u*e*m.cy + e*e*m.y2,
+      ang: Math.atan2(2*u*(m.cy-m.y1) + 2*e*(m.y2-m.cy), 2*u*(m.cx-m.x1) + 2*e*(m.x2-m.cx))
+    };
+  }
+  function updateBlast(dt){
+    var b = state.blast;
+    b.t += dt;
+    b.missiles.forEach(function(m){
+      if (m.done || b.t < m.start) return;
+      var t = (b.t - m.start)/m.dur;
+      if (t < 1){
+        var q = missilePoint(m, t);
+        particles.push({ x:q.x - Math.cos(q.ang)*12, y:q.y - Math.sin(q.ang)*12, vx:randInt(-12,12), vy:randInt(10,40),
+          life:0, maxLife:0.4, color:Math.random()<0.5 ? '#ffb347' : '#b9b4cf', r:Math.random()*2.5+1.5 });
+        return;
+      }
+      m.done = true;
+      explodeAt(m.x2, m.y2, m.kill ? m.ship.r*2.6 : m.ship.r*1.3, m.ship.color);
+      if (m.kill){
+        m.ship.dead = true;
+        playExplosion();
+        spawnParticles(m.ship.x, m.ship.y, m.ship.color, 26);
+        spawnParticles(m.ship.x, m.ship.y, '#ffd34d', 16);
+      } else if (state.soundOn){ tone('triangle', 160, 50, 0.14, 0.16); }
+    });
+    if (b.t >= b.end){ state.blast = null; resolveCorrect(); }
+  }
+  function explodeAt(x, y, r, color){
+    booms.push({ x:x, y:y, r:r, life:0, maxLife:0.5, color:color });
+    if (!CALM) shake = 0.22;
+  }
+  function resolveCorrect(){
+    state.aciertos += 1;
+    if (window.LupiScore) window.LupiScore.add('tablas', 1);
+    updateHudChrome();
+    if (state.aciertos >= GOAL){
+      levelComplete();
+    } else {
+      spawnQuestion();
+    }
+  }
+  function nuclearAttack(){
+    if (!state.nukeReady || state.screen !== 'playing' || state.paused || state.blast || state.revealLeft > 0) return;
+    ensureAudio();
+    state.nukeReady = false;
+    state.fast = [];
+    updatePowers();
+    playNuke();
+    launchMissiles(3);
+  }
+  function drawMissile(x, y, ang, k){
+    ctx2d.save();
+    ctx2d.translate(x, y);
+    ctx2d.rotate(ang);
+    ctx2d.scale(k, k);
+    ctx2d.fillStyle = '#ffb300';
+    ctx2d.beginPath(); ctx2d.moveTo(-11,-3); ctx2d.lineTo(-20 - Math.random()*5,0); ctx2d.lineTo(-11,3); ctx2d.fill();
+    ctx2d.fillStyle = '#d4143c';
+    ctx2d.beginPath(); ctx2d.moveTo(-5,-4); ctx2d.lineTo(-13,-9); ctx2d.lineTo(-11,0); ctx2d.lineTo(-13,9); ctx2d.lineTo(-5,4); ctx2d.fill();
+    ctx2d.fillStyle = '#f4f1ff';
+    ctx2d.fillRect(-11,-4,18,8);
+    ctx2d.fillStyle = '#d4143c';
+    ctx2d.beginPath(); ctx2d.moveTo(7,-4); ctx2d.quadraticCurveTo(15,-3,17,0); ctx2d.quadraticCurveTo(15,3,7,4); ctx2d.fill();
+    ctx2d.restore();
+  }
+  function drawBlast(dt){
+    if (state.blast){
+      state.blast.missiles.forEach(function(m){
+        var t = (state.blast.t - m.start)/m.dur;
+        if (m.done || t < 0) return;
+        var q = missilePoint(m, Math.min(t,1));
+        drawMissile(q.x, q.y, q.ang, clamp(m.ship.r/26, 0.8, 1.4));
+      });
+    }
+    for (var i=booms.length-1;i>=0;i--){
+      var o = booms[i];
+      o.life += dt;
+      var t2 = o.life/o.maxLife;
+      if (t2 >= 1){ booms.splice(i,1); continue; }
+      var rad = o.r*(0.35 + 0.65*Math.sqrt(t2));
+      var g = ctx2d.createRadialGradient(o.x,o.y,0, o.x,o.y,rad);
+      g.addColorStop(0,'rgba(255,255,235,1)');
+      g.addColorStop(0.35,'rgba(255,211,77,0.95)');
+      g.addColorStop(0.7,'rgba(255,90,31,0.75)');
+      g.addColorStop(1,'rgba(255,46,96,0)');
+      ctx2d.save();
+      ctx2d.globalAlpha = 1 - t2*t2;
+      ctx2d.fillStyle = g;
+      ctx2d.beginPath(); ctx2d.arc(o.x,o.y,rad,0,Math.PI*2); ctx2d.fill();
+      ctx2d.strokeStyle = o.color;
+      ctx2d.lineWidth = 4*(1-t2);
+      ctx2d.beginPath(); ctx2d.arc(o.x,o.y,rad*1.25,0,Math.PI*2); ctx2d.stroke();
+      ctx2d.restore();
+    }
+  }
+
   /* ===================== GAME FLOW ===================== */
   function updateHudChrome(){
     levelChip.textContent = state.level !== PRACTICE ? 'NIVEL ' + state.level
@@ -1250,7 +1507,11 @@
     state.paused = false;
     state.screen = 'playing';
     state.levelStartTime = performance.now();
-    lasers.length = 0; particles.length = 0; floaters.length = 0;
+    lasers.length = 0; particles.length = 0; floaters.length = 0; booms.length = 0;
+    shake = 0;
+    state.blast = null;
+    state.nukeReady = false;
+    resetStreak();
     hideAllOverlays();
     hud.hidden = false;
     updateHudChrome();
@@ -1262,13 +1523,13 @@
 
   function loseLife(reason){
     state.lives -= 1;
+    resetStreak();
     playAlarm();
     updateHudChrome();
     if (reason === 'wrong'){
       // se para un momento y se enseña el resultado correcto antes de seguir
       state.revealLeft = REVEAL_SECS;
-      questionText.textContent = state.question.a + ' × ' + state.question.b + ' = ' + state.question.answer;
-      questionText.classList.add('reveal');
+      showSolution();
       return;
     }
     afterLifeLost();
@@ -1311,6 +1572,11 @@
 
   function hitShip(ship){
     var p = playerPos();
+    if (ship.correct && state.armed){
+      countStreak(true);
+      launchMissiles(1);
+      return;
+    }
     spawnLaser(p.x, p.y-18, ship.x, ship.y, ship.correct ? '#05ffa1' : '#ff3860');
     playShoot();
     if (ship.correct){
@@ -1320,14 +1586,8 @@
       if (ship.hp <= 0){
         playExplosion();
         spawnParticles(ship.x, ship.y, ship.color, 26);
-        state.aciertos += 1;
-        if (window.LupiScore) window.LupiScore.add('tablas', 1);
-        updateHudChrome();
-        if (state.aciertos >= GOAL){
-          levelComplete();
-        } else {
-          spawnQuestion();
-        }
+        countStreak(false);
+        resolveCorrect();
       }
     } else {
       playClank();
@@ -1340,7 +1600,7 @@
   function handleTap(clientX, clientY){
     if (state.screen !== 'playing' || state.paused) return;
     ensureAudio();
-    if (state.revealLeft > 0 || performance.now() < state.tapFrom) return;
+    if (state.revealLeft > 0 || state.blast || performance.now() < state.tapFrom) return;
     var rect = canvas.getBoundingClientRect();
     var x = clientX - rect.left;
     var y = clientY - rect.top;
@@ -1379,6 +1639,7 @@
   }
 
   function updateGameplay(now, dt){
+    if (state.blast){ updateBlast(dt); return; }
     if (state.revealLeft > 0){
       state.revealLeft -= dt;
       if (state.revealLeft <= 0){ state.revealLeft = 0; afterLifeLost(); }
@@ -1409,12 +1670,17 @@
 
   function render(dt, now){
     ctx2d.clearRect(0,0,cssW,cssH);
+    ctx2d.save();
+    if (shake > 0){
+      shake -= dt;
+      ctx2d.translate((Math.random()-0.5)*7, (Math.random()-0.5)*7);
+    }
     drawStars();
 
     if (state.screen === 'playing'){
       // ships
       for (var i=0;i<state.ships.length;i++){
-        drawShip(state.ships[i], now);
+        if (!state.ships[i].dead) drawShip(state.ships[i], now);
       }
       drawTopFog();
       drawPlayer(dt);
@@ -1468,6 +1734,8 @@
       ctx2d.globalAlpha = 1;
     }
 
+    drawBlast(dt);
+
     // floaters
     for (var fi=floaters.length-1;fi>=0;fi--){
       var fl = floaters[fi];
@@ -1479,9 +1747,10 @@
       ctx2d.fillStyle = fl.color;
       ctx2d.font = "11px 'Press Start 2P', monospace";
       ctx2d.textAlign = 'center';
-      ctx2d.fillText(fl.text, fl.x, fl.y - ft*18);
+      ctx2d.fillText(fl.text, clamp(fl.x, 48, cssW-48), fl.y - ft*18);
       ctx2d.restore();
     }
+    ctx2d.restore();
   }
 
   function drawShip(s, now){
@@ -1522,7 +1791,8 @@
     ctx2d.fillStyle = '#ffffff';
     ctx2d.strokeStyle = 'rgba(10,6,24,0.9)';
     ctx2d.lineWidth = 3;
-    ctx2d.font = "bold 17px 'Press Start 2P', 'Courier New', monospace";
+    var label = String(s.num);
+    ctx2d.font = Math.round(Math.min(s.r*0.72, s.r*1.7/label.length)) + "px 'Press Start 2P', 'Courier New', monospace";
     ctx2d.textAlign = 'center';
     ctx2d.textBaseline = 'middle';
     ctx2d.strokeText(String(s.num), 0, 2);
@@ -1673,6 +1943,7 @@
     handleTap(e.clientX, e.clientY);
   });
 
+  nukeBtn.addEventListener('click', nuclearAttack);
   pauseBtn.addEventListener('click', function(){
     if (state.screen !== 'playing') return;
     state.paused = true;
