@@ -199,7 +199,10 @@
     padding:20px;
     background:rgba(6,3,16,0.86);
     backdrop-filter:blur(2px);
+    overflow-y:auto;
+    touch-action:pan-y;
   }
+  .overlay > .panel{ margin:auto; } /* centra si cabe y, si no, deja desplazar sin cortar el título */
   .panel{
     width:100%;
     max-width:320px;
@@ -269,6 +272,27 @@
     cursor:pointer;
   }
   .table-card:hover, .table-card:focus-visible{ border-color:var(--neon-magenta); }
+
+  /* en pantallas justas sobra repetir el título, que ya está en el rótulo */
+  @media (max-width:600px), (max-height:820px){ #menuOverlay .title-lg{ display:none; } }
+  .level-card.custom{
+    background:linear-gradient(160deg, rgba(255,46,151,0.26), rgba(255,46,151,0.06));
+    border-color:rgba(255,46,151,0.6);
+  }
+  .level-card.custom:focus-visible, .level-card.custom:hover{ border-color:var(--neon-magenta); }
+  .practice-card{ min-height:52px; font-size:15px; touch-action:manipulation; }
+  .practice-card[aria-pressed="true"]{
+    background:var(--neon-yellow);
+    border-color:#fff;
+    color:#0a0518;
+    box-shadow:0 0 14px rgba(255,229,0,0.55);
+  }
+  .practice-card:focus-visible{ outline:2px solid var(--neon-cyan); outline-offset:2px; }
+  .practice-sum{ margin:0; min-height:1.4em; font-size:15px; font-weight:700; color:var(--ink); line-height:1.4; }
+  .btn-pair{ display:flex; gap:8px; width:100%; }
+  .btn-pair .btn{ padding:10px 8px; }
+  .btn:disabled{ opacity:0.4; cursor:not-allowed; }
+  .question-text.reveal{ color:var(--neon-green); border-color:var(--neon-green); }
 
   .study-title{
     font-family:'Press Start 2P', monospace;
@@ -468,7 +492,7 @@
       <div class="overlay" id="menuOverlay">
         <div class="panel">
           <div class="title-lg">LUPI<br>TABLAS</div>
-          <div class="mascot-bubble">🐺 ¡Hola, soy Lupi! Las tablas invaden la galaxia&hellip; toca la nave con la respuesta correcta antes de que lleguen. ¡Las equivocadas son inmunes, cuidado!</div>
+          <div class="mascot-bubble">🐺 ¡Hola, soy Lupi! Las tablas invaden la galaxia&hellip; toca la nave con la respuesta correcta antes de que lleguen. ¡Cuidado: si disparas a una equivocada, pierdes una vida!</div>
           <div class="level-grid" id="levelGrid"></div>
           <button class="btn secondary" id="studyBtn" type="button">📖 Estudiar tablas</button>
           <div class="toggle-row">
@@ -479,7 +503,7 @@
           <p class="tts-hint" id="ttsHintMenu" hidden>🔇 La lectura en voz alta no está disponible en este navegador o dispositivo.</p>
           <details class="howto">
             <summary>¿Cómo se juega?</summary>
-            <p>Aparece una multiplicación y 3 naves con números. Toca la nave con la respuesta correcta: necesita 3 disparos para explotar. Las otras dos son inmunes y, si les disparas, ¡se acercan más rápido! Tienes 10 segundos por pregunta y 3 vidas. Consigue 20 aciertos para superar el nivel.</p>
+            <p>Aparece una multiplicación y 3 naves con números. Toca la nave con la respuesta correcta: necesita 3 disparos para explotar. Si disparas a una equivocada, pierdes una vida y te enseño el resultado correcto. También pierdes una vida si se acaban los 10 segundos o una nave te alcanza. Tienes 3 vidas. Consigue 20 aciertos para superar el nivel. En «ELIGE TÚ» puedes practicar solo las tablas que quieras.</p>
           </details>
         </div>
       </div>
@@ -501,7 +525,7 @@
           <div class="title-lg" style="color:var(--danger); text-shadow:0 0 8px var(--danger), 0 0 22px rgba(255,56,96,0.5);">¡NAVE<br>DESTRUIDA!</div>
           <p class="stat-line">Aciertos logrados: <b id="goAciertos">0/20</b></p>
           <div class="btn-row">
-            <button class="btn" id="retryBtn" type="button">Reintentar nivel</button>
+            <button class="btn" id="retryBtn" type="button">Reintentar</button>
             <button class="btn secondary" id="goMenuBtn" type="button">Menú</button>
           </div>
         </div>
@@ -517,6 +541,21 @@
             <button class="btn warn" id="nextLevelBtn" type="button">Siguiente nivel</button>
             <button class="btn secondary" id="lcMenuBtn" type="button">Menú</button>
           </div>
+        </div>
+      </div>
+
+      <!-- ELEGIR TABLAS PARA PRACTICAR -->
+      <div class="overlay" id="practiceOverlay" hidden>
+        <div class="panel">
+          <div class="title-lg" style="font-size:20px;">ELIGE TUS<br>TABLAS</div>
+          <div class="pick-grid" id="practicePicker" role="group" aria-label="Tablas para practicar"></div>
+          <p class="practice-sum" id="practiceSum" aria-live="polite"></p>
+          <div class="btn-pair">
+            <button class="btn secondary" id="practiceAllBtn" type="button">Todas</button>
+            <button class="btn secondary" id="practiceNoneBtn" type="button">Borrar</button>
+          </div>
+          <button class="btn warn" id="practicePlayBtn" type="button">¡Jugar!</button>
+          <button class="btn secondary" id="practiceCloseBtn" type="button">Volver</button>
         </div>
       </div>
 
@@ -541,7 +580,7 @@
 
     </div>
   </div>
-  <p class="hint-text">Toca directamente la nave con la respuesta correcta. Tres impactos la destruyen — ¡las otras dos son inmunes y aceleran si disparas!</p>
+  <p class="hint-text">Toca directamente la nave con la respuesta correcta. Tres impactos la destruyen. ¡Si disparas a una equivocada, pierdes una vida!</p>
 </div>
 
 <script>
@@ -556,6 +595,9 @@
     { id:4, tables:[7,8], label:"Tablas 7-8" },
     { id:5, tables:[9,10], label:"Tablas 9-10" }
   ];
+  var PRACTICE = 0;          // «nivel» especial: las tablas que elige el niño
+  var REVEAL_SECS = 1.8;     // tras un fallo, tiempo que se ve el resultado correcto
+  var TAP_GRACE_MS = 500;    // al salir naves nuevas se ignoran los toques que sobran de la anterior
   var GOAL = 20;
   var LIVES_START = 3;
   var TIME_LIMIT = 10000; // ms
@@ -628,7 +670,7 @@
     try{ localStorage.setItem(LS_SETTINGS, JSON.stringify(s)); }catch(e){}
   }
   function persistSettings(){
-    saveSettings({ soundOn:state.soundOn, musicOn:state.musicOn, voiceOn:state.voiceOn });
+    saveSettings({ soundOn:state.soundOn, musicOn:state.musicOn, voiceOn:state.voiceOn, tables:state.tables });
   }
 
   /* ===================== AUDIO ===================== */
@@ -758,12 +800,30 @@
     paused:false,
     soundOn:true,
     musicOn:true,
-    voiceOn:true
+    voiceOn:true,
+    tables:[],       // tablas elegidas para practicar
+    revealLeft:0,
+    tapFrom:0
   };
   var settings = loadSettings();
   if (typeof settings.soundOn === 'boolean') state.soundOn = settings.soundOn;
   if (typeof settings.musicOn === 'boolean') state.musicOn = settings.musicOn;
   if (typeof settings.voiceOn === 'boolean') state.voiceOn = settings.voiceOn;
+  if (Array.isArray(settings.tables)){
+    state.tables = [1,2,3,4,5,6,7,8,9,10].filter(function(n){ return settings.tables.indexOf(n) > -1; });
+  }
+
+  function currentLevel(){
+    if (state.level === PRACTICE) return { id:PRACTICE, tables:state.tables };
+    return LEVELS[state.level-1];
+  }
+  function scoreKey(){
+    return state.level === PRACTICE ? 'p' + state.tables.join('-') : state.level;
+  }
+  function tablesText(list){
+    if (list.length === 1) return 'Tabla del ' + list[0];
+    return 'Tablas del ' + list.slice(0,-1).join(', ') + ' y ' + list[list.length-1];
+  }
 
   /* ===================== SPEECH (TTS) ===================== */
   var TTS_SUPPORTED = ('speechSynthesis' in window) && (typeof SpeechSynthesisUtterance !== 'undefined');
@@ -901,6 +961,10 @@
   var backToPickerBtn = document.getElementById('backToPickerBtn');
   var studyCloseBtn = document.getElementById('studyCloseBtn');
   var voiceBtn = document.getElementById('voiceBtn');
+  var practiceOverlay = document.getElementById('practiceOverlay');
+  var practicePicker = document.getElementById('practicePicker');
+  var practiceSum = document.getElementById('practiceSum');
+  var practicePlayBtn = document.getElementById('practicePlayBtn');
   var currentStudyTable = 1;
 
   var cssW = 300, cssH = 400, dpr = 1;
@@ -1084,6 +1148,7 @@
   }
 
   function levelBaseSpeed(levelId){
+    if (levelId === PRACTICE) levelId = Math.ceil(Math.max.apply(null, state.tables)/2);
     return 26 + (levelId-1)*4; // px/s
   }
 
@@ -1108,7 +1173,7 @@
   }
 
   function spawnQuestion(){
-    var lvl = LEVELS[state.level-1];
+    var lvl = currentLevel();
     var a,b,key;
     var tries = 0;
     /* baraja: todas las multiplicaciones del nivel salen una vez antes de repetir ninguna */
@@ -1130,6 +1195,9 @@
     state.ships = nums.map(function(n, i){
       return makeShip(i, n, n===correct, nums.length);
     });
+    state.revealLeft = 0;
+    state.tapFrom = performance.now() + TAP_GRACE_MS;
+    questionText.classList.remove('reveal');
     questionText.textContent = a + ' × ' + b + ' = ?';
     speakOperation(a,b);
   }
@@ -1147,8 +1215,8 @@
       });
     }
   }
-  function spawnFloater(x,y,text,color){
-    floaters.push({ x:x, y:y, text:text, color:color, life:0, maxLife:0.7 });
+  function spawnFloater(x,y,text,color,secs){
+    floaters.push({ x:x, y:y, text:text, color:color, life:0, maxLife:secs||0.7 });
   }
   function spawnLaser(x1,y1,x2,y2,color){
     // burst of rapid-fire shots rather than a single beam
@@ -1164,7 +1232,8 @@
 
   /* ===================== GAME FLOW ===================== */
   function updateHudChrome(){
-    levelChip.textContent = 'NIVEL ' + state.level;
+    levelChip.textContent = state.level !== PRACTICE ? 'NIVEL ' + state.level
+      : (state.tables.length === 1 ? 'TABLA ' + state.tables[0] : 'PRÁCTICA');
     aciertosChip.textContent = state.aciertos + '/' + GOAL;
     var hearts = '';
     for (var i=0;i<LIVES_START;i++){ hearts += (i<state.lives ? '🚀' : '💥'); }
@@ -1195,6 +1264,16 @@
     state.lives -= 1;
     playAlarm();
     updateHudChrome();
+    if (reason === 'wrong'){
+      // se para un momento y se enseña el resultado correcto antes de seguir
+      state.revealLeft = REVEAL_SECS;
+      questionText.textContent = state.question.a + ' × ' + state.question.b + ' = ' + state.question.answer;
+      questionText.classList.add('reveal');
+      return;
+    }
+    afterLifeLost();
+  }
+  function afterLifeLost(){
     if (state.lives <= 0){
       gameOver();
     } else {
@@ -1215,14 +1294,18 @@
     state.finishedTime = elapsed;
     state.screen = 'levelComplete';
     stopMusic();
-    var prevBest = bestTime(state.level);
-    saveScore(state.level, elapsed);
+    var prevBest = bestTime(scoreKey());
+    saveScore(scoreKey(), elapsed);
     playFanfare();
     lcTime.textContent = formatTime(elapsed);
     lcRecord.hidden = !(prevBest===null || elapsed < prevBest);
     var isLast = state.level >= LEVELS.length;
     lcTitle.innerHTML = isLast ? '¡JUEGO<br>COMPLETO!' : '¡NIVEL<br>SUPERADO!';
     nextLevelBtn.textContent = isLast ? 'Jugar de nuevo' : 'Siguiente nivel';
+    if (state.level === PRACTICE){
+      lcTitle.innerHTML = '¡TABLAS<br>SUPERADAS!';
+      nextLevelBtn.textContent = 'Jugar otra vez';
+    }
     showOverlay(levelCompleteOverlay);
   }
 
@@ -1249,15 +1332,15 @@
     } else {
       playClank();
       ship.immuneFlashUntil = performance.now()+300;
-      ship.vy *= 1.28;
-      ship.y += 10;
-      spawnFloater(ship.x, ship.y-40, '¡Inmune!', '#ff3860');
+      spawnFloater(ship.x, ship.y+76, '-1 VIDA', '#ff3860', 1.5);
+      loseLife('wrong');
     }
   }
 
   function handleTap(clientX, clientY){
     if (state.screen !== 'playing' || state.paused) return;
     ensureAudio();
+    if (state.revealLeft > 0 || performance.now() < state.tapFrom) return;
     var rect = canvas.getBoundingClientRect();
     var x = clientX - rect.left;
     var y = clientY - rect.top;
@@ -1296,6 +1379,11 @@
   }
 
   function updateGameplay(now, dt){
+    if (state.revealLeft > 0){
+      state.revealLeft -= dt;
+      if (state.revealLeft <= 0){ state.revealLeft = 0; afterLifeLost(); }
+      return;
+    }
     var p = playerPos();
     var elapsedQ = now - state.questionStartTime;
     var remaining = Math.max(0, TIME_LIMIT - elapsedQ);
@@ -1400,6 +1488,16 @@
     ctx2d.save();
     ctx2d.translate(s.x, s.y);
 
+    var revealing = state.revealLeft > 0;
+    if (revealing && !s.correct && now >= s.immuneFlashUntil) ctx2d.globalAlpha = 0.3;
+    if (revealing && s.correct){
+      ctx2d.strokeStyle = '#05ffa1';
+      ctx2d.lineWidth = 4;
+      ctx2d.beginPath();
+      ctx2d.arc(0,0,s.r+6,0,Math.PI*2);
+      ctx2d.stroke();
+    }
+
     var flashing = now < s.hitFlashUntil;
     var immune = now < s.immuneFlashUntil;
 
@@ -1463,6 +1561,7 @@
     gameOverOverlay.hidden = true;
     levelCompleteOverlay.hidden = true;
     studyOverlay.hidden = true;
+    practiceOverlay.hidden = true;
   }
   function showOverlay(el){
     hideAllOverlays();
@@ -1495,6 +1594,49 @@
       }(lvl.id));
       levelGrid.appendChild(card);
     });
+    // sexta casilla: práctica libre con las tablas que elija el niño
+    var own = document.createElement('button');
+    own.type = 'button';
+    own.className = 'level-card custom';
+    own.id = 'practiceBtn';
+    own.innerHTML =
+      '<span class="lv-num">ELIGE TÚ</span>' +
+      '<span class="lv-tables">Tus tablas</span>' +
+      '<span class="lv-best">' + (state.tables.length ? '× ' + state.tables.join(', ') : 'Una o varias') + '</span>';
+    own.addEventListener('click', function(){ refreshPractice(); showOverlay(practiceOverlay); });
+    levelGrid.appendChild(own);
+  }
+
+  function buildPracticePicker(){
+    for (var n=1;n<=10;n++){
+      (function(num){
+        var card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'table-card practice-card';
+        card.textContent = String(num);
+        card.setAttribute('aria-label', 'Tabla del ' + num);
+        card.addEventListener('click', function(){
+          var i = state.tables.indexOf(num);
+          if (i > -1) state.tables.splice(i,1); else state.tables.push(num);
+          state.tables.sort(function(a,b){ return a-b; });
+          refreshPractice();
+          persistSettings();
+        });
+        practicePicker.appendChild(card);
+      })(n);
+    }
+  }
+  function refreshPractice(){
+    for (var i=0;i<practicePicker.children.length;i++){
+      practicePicker.children[i].setAttribute('aria-pressed', String(state.tables.indexOf(i+1) > -1));
+    }
+    practiceSum.textContent = state.tables.length ? tablesText(state.tables) : 'Toca las tablas que quieras practicar';
+    practicePlayBtn.disabled = !state.tables.length;
+  }
+  function setPracticeTables(list){
+    state.tables = list;
+    refreshPractice();
+    persistSettings();
   }
 
   function buildStudyPicker(){
@@ -1552,7 +1694,7 @@
   document.getElementById('goMenuBtn').addEventListener('click', goToMenu);
   document.getElementById('lcMenuBtn').addEventListener('click', goToMenu);
   nextLevelBtn.addEventListener('click', function(){
-    var next = state.level >= LEVELS.length ? 1 : state.level+1;
+    var next = state.level === PRACTICE ? PRACTICE : (state.level >= LEVELS.length ? 1 : state.level+1);
     startLevel(next);
   });
 
@@ -1591,6 +1733,11 @@
   });
   readTableBtn.addEventListener('click', function(){ readFullTable(currentStudyTable); });
 
+  practicePlayBtn.addEventListener('click', function(){ if (state.tables.length) startLevel(PRACTICE); });
+  document.getElementById('practiceAllBtn').addEventListener('click', function(){ setPracticeTables([1,2,3,4,5,6,7,8,9,10]); });
+  document.getElementById('practiceNoneBtn').addEventListener('click', function(){ setPracticeTables([]); });
+  document.getElementById('practiceCloseBtn').addEventListener('click', goToMenu);
+
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);
 
@@ -1600,6 +1747,7 @@
     musicBtn.textContent = state.musicOn ? '🎵' : '🔇';
     voiceBtn.textContent = state.voiceOn ? '🗣️' : '🔇';
     buildStudyPicker();
+    buildPracticePicker();
     resize();
     if (initialData && initialData.level){
       state.level = initialData.level;
