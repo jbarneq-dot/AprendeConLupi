@@ -602,7 +602,7 @@
             <summary>¿Cómo se juega?</summary>
             <p>Aparece una multiplicación y 5 naves con números. Toca la nave con la respuesta correcta: necesita 3 disparos para explotar. Si disparas a una equivocada, pierdes una vida y te enseño el resultado correcto. También pierdes una vida si se acaban los 10 segundos o una nave te alcanza. Tienes 3 vidas. Consigue 20 aciertos para superar el nivel. En «ELIGE TÚ» puedes practicar solo las tablas que quieras.</p>
             <p><b>Modo Penalti:</b> dibuja con el dedo el camino del balón hasta la respuesta correcta. Si haces una curva, el balón la hará. Si aciertas, ¡gol! Si no, el portero la para y pierdes una vida. Con 5 goles seguidos, el siguiente gol es una bola de fuego.</p>
-            <p><b>Modo Tenis:</b> dibuja el golpe hasta la respuesta correcta. Las de la red son dejadas, las del fondo son golpes largos y la del centro va muy alta y con mucho efecto. Si fallas, la tenista te la devuelve y pierdes una vida. Con 5 puntos seguidos, el siguiente es una bola de fuego. Si superas el nivel, ganas la raqueta morada.</p>
+            <p><b>Modo Tenis:</b> dibuja el golpe hasta la respuesta correcta. Las de la red son dejadas con retroceso, las del fondo son golpes largos y la del centro va muy alta y con mucho efecto. Si fallas, la tenista te la devuelve y pierdes una vida. Con 5 puntos seguidos, el siguiente es una bola de fuego. Si superas el nivel, ganas la raqueta morada.</p>
             <p><b>Misiles (Naves):</b> con 3 aciertos seguidos, tu próximo disparo a la respuesta correcta lanza misiles y explotan todas las naves de golpe.</p>
             <p><b>Ataque nuclear (Naves):</b> si aciertas 5 seguidas y contestas cada una en 5 segundos o menos (con la barra en verde), se enciende un botón. Púlsalo cuando quieras: destruye todas las naves y cuenta como acierto.</p>
           </details>
@@ -2140,7 +2140,6 @@
   var Ten = (function(){
     // fondo izquierda, fondo derecha, cruceta central, dejada izquierda, dejada derecha
     var SPOTS = [{k:'fondo',u:-0.68},{k:'fondo',u:0.68},{k:'cruz',u:0},{k:'dejada',u:-0.52},{k:'dejada',u:0.52}];
-    var PERSP = 2;
     var phase = 'aim', clock = 0, opts = [], drag = null, hover = null, shot = null, after = 0;
     var debris = [], broken = false, crater = null, big = null, tip = '', tipLeft = 0, everDrew = false, layers = null;
 
@@ -2148,6 +2147,7 @@
       var av = cssH - PLAY_TOP, far = PLAY_TOP + av*0.235, net = PLAY_TOP + av*0.6, nh = clamp(av*0.085, 20, 60);
       var g = { av:av, far:far, net:net, nh:nh, top:net-nh, vis:net-nh-far, K:av*0.235, R:clamp(cssW*0.045,12,28), r:clamp(cssW*0.068,16,40),
                 ball:{ x:cssW/2, y:cssH - av*0.2 }, tee:far + (net-nh-far)*0.5 };
+      g.s0 = g.ball.y + g.R*2.2; // suelo bajo nuestra pelota
       g.hw = function(y){ return cssW*(0.36 + (y-far)/(net-far)*0.09); };
       return g;
     }
@@ -2192,32 +2192,72 @@
     function strike(o){
       var g = geo(), T = spotXY(o,g), kind = o.spot.k;
       everDrew = true;
-      shot = { o:o, kind:kind, T:T, c:fitCurve(drag, g.ball, T), t:0, fire:o.ok && state.armed, trail:[], line:drag, from:readyPose(g), spin:0, hc:g.R*0.5 };
-      shot.dur = kind === 'cruz' ? 1.55 : kind === 'dejada' ? 1.05 : 0.85;
-      if (shot.fire && kind !== 'cruz') shot.dur = 0.7;
+      shot = { o:o, kind:kind, T:T, c:fitCurve(drag, g.ball, T), t:0, el:0, fire:o.ok && state.armed, trail:[], line:drag, from:readyPose(g), spin:0 };
+      shot.slice = kind === 'dejada' && !shot.fire;
+      shot.dur = shot.fire && kind !== 'cruz' ? 0.7 : kind === 'cruz' ? 1.55 : kind === 'dejada' ? 1.35 : 0.85;
       if (kind === 'cruz'){ // efecto envolvente: siempre lleva rosca, hacia donde la haya dibujado
         var a = shot.c.a1, sg = a < 0 ? -1 : 1;
         shot.c.a1 = sg*Math.max(Math.abs(a)*1.2, g.av*0.13);
       }
+      shot.P = 0;
+      var base = kind === 'cruz' ? (g.s0+T.y)/2 - PLAY_TOP - 4 : g.nh*(kind === 'dejada' ? 1.6 : 1.1);
+      shot.P = shot.fire && kind !== 'cruz' ? g.nh*0.25 : overNet(function(t){ return ballAt(t,g); }, base, g); // la de fuego va rasa y atraviesa la red
+      if (!o.ok){
+        // tras el bote en su campo, C es donde la tenista la caza; L, donde bota en el nuestro
+        var side = o.spot.u < 0 ? -1 : (o.spot.u > 0 ? 1 : 0), away = shot.c.a1*shot.c.nx < 0 ? 1 : -1;
+        shot.C = kind === 'fondo' ? { x:T.x + side*g.K*0.16, gy:g.far - g.K*0.1 } : kind === 'dejada' ? { x:T.x + side*g.K*0.05, gy:T.y + g.K*0.03 } : { x:T.x + away*g.K*0.3, gy:g.far + g.vis*0.3 };
+        shot.tb = kind === 'fondo' ? 0.42 : kind === 'dejada' ? 0.4 : 0.6;
+        shot.tr = kind === 'fondo' ? 0.85 : kind === 'dejada' ? 0.95 : 0.6;
+        shot.L = { x:cssW/2 + (shot.C.x > cssW/2 ? -1 : 1)*cssW*0.27, gy:g.net + (g.s0-g.net)*0.56 };
+      }
       shot.k = planRival(o, T, g);
-      if (!o.ok) shot.hc = T.y - shot.k.hitY;
-      // altura: lo justo para pasar la red, o muchísima si va a la cruceta
-      var h0 = g.R*2.2, gy0 = g.ball.y + h0, fn = (gy0-g.net)/(gy0-T.y);
-      var need = (g.nh + g.R*1.1 - h0*(1-fn) - shot.hc*fn)/(4*fn*(1-fn));
-      if (kind === 'cruz') shot.P = (gy0+T.y)/2 - PLAY_TOP - 4;
-      else if (shot.fire) shot.P = g.nh*0.25; // rasa: atraviesa la red
-      else shot.P = Math.max(need, g.nh*(kind === 'dejada' ? 1.7 : 1.1));
-      shot.fn = fn;
+      if (!o.ok){
+        shot.C.h = shot.C.gy - shot.k.hitY;
+        shot.RP = 0;
+        shot.RP = overNet(function(w){ return returnAt(w,g); }, kind === 'cruz' ? 0 : g.K*0.3, g);
+      }
       drag = null; hover = null; phase = 'fly';
       missileChip.hidden = true;
-      hitSound();
+      if (shot.slice){ if (state.soundOn) tone('sine', 380, 200, 0.1, 0.2); noise(0.12, 3200, 1500, 0.12); } else hitSound();
       if (shot.fire) playMissile();
     }
+    /* perspectiva: el tamaño depende de lo lejos que esté el suelo bajo la pelota */
+    function scaleAt(y, g){ return 1 - 0.5*(g.s0-y)/(g.s0-g.far); }
+    function travel(ya, yb, u, g){
+      var k = 1/mix(1/scaleAt(ya,g), 1/scaleAt(yb,g), u);
+      return { k:k, y:g.s0 - (1-k)*(g.s0-g.far)/0.5 };
+    }
+    /* altura de la parábola: la base o, si no llega, la justa para pasar la red */
+    function overNet(at, base, g){
+      var was = at(0).ground > g.net;
+      for (var i=1;i<=100;i++){
+        var b = at(i/100);
+        if ((b.ground > g.net) !== was) return Math.max(base, (g.nh + g.R*b.k*1.25 - b.h)/Math.max(0.05,b.arch));
+      }
+      return base;
+    }
     function ballAt(t, g){
-      var s = shot, k = 1/(1+(PERSP-1)*t), f = PERSP*t*k, h0 = g.R*2.2;
-      var off = s.c.a1*Math.sin(Math.PI*f) + s.c.a2*Math.sin(2*Math.PI*f), q = s.kind === 'cruz' ? Math.pow(f,1.2) : f;
-      var gy = mix(g.ball.y+h0, s.T.y, f), arch = 4*q*(1-q), h = h0*(1-f) + s.hc*f + s.P*arch;
-      return { x:clamp(mix(g.ball.x, s.T.x, f) + s.c.nx*off, 8, cssW-8), y:gy-h, k:k*(s.kind === 'cruz' ? 1+0.45*arch : 1), ground:gy, f:f };
+      var s = shot, h0 = g.R*2.2;
+      // la dejada va cortada: sale suave, flota, se frena en el aire y cae casi a plomo
+      var tr = travel(g.s0, s.T.y, s.slice ? 1-Math.pow(1-t,1.7) : t, g), f = (g.s0-tr.y)/(g.s0-s.T.y), lin = s.slice ? t : f;
+      var off = s.c.a1*Math.sin(Math.PI*f) + s.c.a2*Math.sin(2*Math.PI*f), q = s.kind === 'cruz' ? Math.pow(f,1.2) : lin;
+      var arch = 4*q*(1-q), h = h0*(1-lin) + g.R*0.4*lin + s.P*arch;
+      return { x:clamp(mix(g.ball.x, s.T.x, f) + s.c.nx*off, 8, cssW-8), y:tr.y-h, k:tr.k*(s.kind === 'cruz' ? 1+0.45*arch : 1), ground:tr.y, gy:tr.y, f:f, h:h, arch:arch };
+    }
+    function bounceAt(v, g){ // del bote en su campo a la raqueta de la tenista
+      var s = shot, gy = mix(s.T.y, s.C.gy, v), k = scaleAt(gy,g), up = g.K*(s.kind === 'fondo' ? 0.3 : s.kind === 'dejada' ? 0.16 : 0.25);
+      var h = mix(g.R*0.4, s.C.h, v) + up*4*v*(1-v);
+      return { x:mix(s.T.x, s.C.x, v), y:gy-h, k:k, ground:gy, gy:gy, h:h };
+    }
+    function returnAt(w, g){ // de su raqueta al bote en nuestro campo
+      var s = shot, tr = travel(s.C.gy, s.L.gy, w, g), f = (tr.y-s.C.gy)/(s.L.gy-s.C.gy), arch = 4*f*(1-f);
+      var h = s.C.h*(1-f) + g.R*0.6*f + s.RP*arch;
+      return { x:mix(s.C.x, s.L.x, f), y:tr.y-h, k:tr.k, ground:tr.y, gy:tr.y, h:h, arch:arch };
+    }
+    function awayAt(a, g){ // tras botar en nuestro campo se nos escapa
+      var s = shot, v = a/0.62, gy = mix(s.L.gy, cssH + g.R*4.5, v*(0.7+0.3*v)), h = g.R*0.6 + g.K*0.62*4*v*(1-v);
+      if (v >= 1) return null;
+      return { x:s.L.x + (s.L.x-s.C.x)*0.34*v, y:gy-h, k:scaleAt(gy,g), ground:gy, gy:gy, front:true };
     }
 
     /* ---------- la tenista ---------- */
@@ -2241,10 +2281,10 @@
       var side = o.spot.u < 0 ? -1 : (o.spot.u > 0 ? 1 : 0), kind = o.spot.k, hit, end;
       var FH = [96,100,70,40,44,18,30,-34], BH = [-58,-84,58,-34,30,-34,44,18], LOW_L = [70,62,80,60,72,8,48,64], LOW_R = [-46,-70,60,20,48,64,72,8], SMASH = [160,174,95,120,28,-70,10,-40];
       if (!o.ok){ // llega y la devuelve
-        if (kind === 'fondo') hit = P(0, T.y-2, 0.04, side*8*D, side < 0 ? FH : BH, side < 0 ? -84 : 82, g);
-        else if (kind === 'dejada') hit = P(0, T.y+1, 0, side*16*D, side < 0 ? LOW_L : LOW_R, side < 0 ? -102 : 100, g);
-        else hit = P(0, T.y-g.vis*0.12, 0.42, -6*D, SMASH, -10, g);
-        hit.x = T.x - sweet(hit).x;
+        if (kind === 'fondo') hit = P(0, shot.C.gy, 0.02, side*8*D, side < 0 ? FH : BH, side < 0 ? -84 : 82, g);
+        else if (kind === 'dejada') hit = P(0, shot.C.gy, 0, side*16*D, side < 0 ? LOW_L : LOW_R, side < 0 ? -102 : 100, g);
+        else hit = P(0, shot.C.gy, 0.17, -6*D, SMASH, -10, g);
+        hit.x = shot.C.x - sweet(hit).x;
         var s = sweet(hit);
         end = P(hit.x, hit.gy, 0, 0, [60,150,40,100,24,-6,24,-6], 10, g); // puño en alto
         return { hit:hit, end:end, hitY:s.y, side:side || 1 };
@@ -2258,13 +2298,18 @@
     }
     function rivalPose(g){
       if (phase === 'aim' || !shot) return readyPose(g);
-      if (phase === 'fly'){
-        var wait = shot.kind === 'cruz' ? 0.45 : 0.16, u = clamp((shot.t-wait)/(1-wait),0,1), e = smooth(u), p;
-        // corre hasta el sitio y arma el golpe al final
+      var before = shot.o.ok ? phase === 'fly' : shot.ct === undefined; // aún no ha golpeado
+      if (before){
+        var wait = shot.kind === 'cruz' ? 0.45 : 0.16, u, e, p;
+        if (shot.o.ok) u = clamp((shot.t-wait)/(1-wait),0,1);
+        else u = clamp((shot.el - wait*shot.dur)/(shot.dur*(1-wait) + shot.tb),0,1);
+        e = smooth(u*1.12);
+        // corre hasta el sitio, echa la raqueta atrás y suelta el golpe al final
         p = mixPose(shot.from, shot.k.hit, e);
         var arm = smooth(clamp((u-0.35)/0.65,0,1));
         ['al1','al2','ar1','ar2','rk'].forEach(function(n){ p[n] = mix(shot.from[n], shot.k.hit[n], arm); });
-        if (u > 0 && u < 0.8){ var run = Math.sin(shot.t*shot.dur*26)*34*(1-u); p.ll1 += run; p.ll2 -= Math.abs(run)*0.6; p.lr1 -= run; p.lr2 -= Math.abs(run)*0.6; p.y -= Math.abs(run)/34*p.sc*0.03; }
+        if (!shot.o.ok) p.rk += (shot.k.hit.rk < 0 ? -1 : 1)*50*Math.sin(Math.PI*clamp((u-0.5)/0.5,0,1));
+        if (u > 0 && u < 0.85){ var run = Math.sin(shot.el*24)*34*(1-u); p.ll1 += run; p.ll2 -= Math.abs(run)*0.6; p.lr1 -= run; p.lr2 -= Math.abs(run)*0.6; p.y -= Math.abs(run)/34*p.sc*0.03; }
         return p;
       }
       if (shot.fire){
@@ -2276,9 +2321,9 @@
         q.lost = true;
         return q;
       }
-      var w = smooth((after - (shot.o.ok ? 0.25 : 0.32))/0.4), h = mixPose(shot.k.hit, shot.k.end, w);
+      var since = shot.o.ok ? after : shot.ct, w = smooth((since - (shot.o.ok ? 0.25 : shot.kind === 'cruz' ? 0.14 : 0.4))/0.4), h = mixPose(shot.k.hit, shot.k.end, w);
       if (!shot.o.ok){ // acompaña el golpe
-        var fol = Math.sin(clamp(after/0.3,0,1)*Math.PI/2)*(1-w);
+        var fol = Math.sin(clamp(since/0.3,0,1)*Math.PI/2)*(1-w);
         h.rk += (shot.k.hit.rk < -40 ? 1 : -1)*70*fol; h.al2 += (shot.k.hit.rk < 0 ? -45 : 20)*fol;
       }
       return h;
@@ -2333,17 +2378,21 @@
     }
 
     /* ---------- bote, punto, resto o explosión ---------- */
+    function dust(x, y, n){
+      bounceSound();
+      for (var i=0;i<n;i++) particles.push({ x:x, y:y, vx:randInt(-50,50), vy:randInt(-60,5), life:0, maxLife:0.5, color:pick(['#f0a070','#d97a45']), r:Math.random()*2.5+1.5 });
+    }
+    /* la pelota ha botado en nuestro campo: punto perdido */
+    function losePoint(){
+      phase = 'after'; after = 0;
+      big = { txt:'¡RESTAZO!', c1:'#ffffff', c2:'#0b5f6b' };
+      dust(shot.L.x, shot.L.gy, 18);
+      loseLife('wrong');
+      state.revealLeft = 2.2;
+    }
     function impact(){
       var g = geo(), T = shot.T, i;
       phase = 'after'; after = 0;
-      if (!shot.o.ok){
-        big = { txt:'¡RESTAZO!', c1:'#ffffff', c2:'#0b5f6b' };
-        hitSound(); noise(0.8, 500, 280, 0.14, 'bandpass', 0.15);
-        spawnParticles(T.x, shot.k.hitY, '#ffffff', 16); spawnParticles(T.x, shot.k.hitY, '#e6ff3a', 12);
-        loseLife('wrong');
-        state.revealLeft = 2.3;
-        return;
-      }
       showSolution();
       clapSound();
       if (shot.fire){
@@ -2358,10 +2407,9 @@
         shot.end = 2.2;
       } else {
         big = { txt:shot.kind === 'cruz' ? '¡QUÉ EFECTO!' : shot.kind === 'dejada' ? '¡DEJADA!' : '¡PUNTAZO!', c1:'#e6ff3a', c2:'#5a1d06' };
-        bounceSound();
-        for (i=0;i<14;i++) particles.push({ x:T.x, y:T.y, vx:randInt(-50,50), vy:randInt(-60,5), life:0, maxLife:0.5, color:pick(['#f0a070','#d97a45']), r:Math.random()*2.5+1.5 });
+        dust(T.x, T.y, shot.slice ? 9 : 14);
         countStreak(false);
-        shot.end = 1.4;
+        shot.end = shot.slice ? 1.75 : 1.4;
       }
       for (i=0;i<34;i++) particles.push({ x:Math.random()*cssW, y:g.far*Math.random()*0.8, vx:randInt(-40,40), vy:randInt(80,240), life:0, maxLife:Math.random()*0.6+0.7, color:pick(['#e6ff3a','#8b2fe0','#ffffff']), r:Math.random()*2+1.5 });
     }
@@ -2387,9 +2435,10 @@
         if (d.y > d.floor && d.vy > 0){ d.y = d.floor; d.vy *= -0.3; d.vx *= 0.5; d.va *= 0.4; if (Math.abs(d.vy) < 30) d.rest = true; }
       });
       if (phase === 'fly'){
-        var slow = !CALM && shot.t > 0.8 && (!shot.o.ok || shot.fire) ? 0.42 : 1;
+        var slow = !CALM && shot.t > 0.8 && shot.fire ? 0.42 : 1;
         shot.t = Math.min(1, shot.t + dt*slow/shot.dur);
-        shot.spin += dt*slow*(shot.kind === 'cruz' ? 26 : 15);
+        shot.el += dt*slow;
+        shot.spin += dt*slow*(shot.kind === 'cruz' ? 26 : shot.slice ? -24 : 15); // la cortada gira hacia atrás
         var b = ballAt(shot.t,g);
         shot.x = b.x;
         shot.trail.push({ x:b.x, y:b.y, k:b.k, s:shot.spin });
@@ -2398,9 +2447,29 @@
           for (var i=0;i<3;i++) particles.push({ x:b.x+randInt(-5,5), y:b.y+randInt(-5,5), vx:randInt(-25,25), vy:randInt(-10,60), life:0, maxLife:0.45, color:pick(['#ff5a1f','#ffb300','#ffe14d','#7a7285']), r:g.R*b.k*(0.3+Math.random()*0.5) });
           if (!broken && shot.kind !== 'cruz' && b.f >= shot.fn) breakNet(g);
         }
-        if (shot.t >= 1) impact();
+        if (shot.t >= 1){
+          if (shot.o.ok) impact();
+          else { phase = 'rally'; shot.st = 'bote'; shot.v = 0; dust(shot.T.x, shot.T.y, 12); }
+        }
+      } else if (phase === 'rally'){
+        var sl = !CALM && shot.st === 'bote' && shot.v > 0.55 ? 0.4 : 1, rb; // cámara lenta justo al restar
+        shot.el += dt*sl;
+        shot.v = Math.min(1, shot.v + dt*sl/(shot.st === 'bote' ? shot.tb : shot.tr));
+        shot.spin += dt*sl*14;
+        if (shot.ct !== undefined) shot.ct += dt;
+        rb = shot.st === 'bote' ? bounceAt(shot.v,g) : returnAt(shot.v,g);
+        shot.trail.push({ x:rb.x, y:rb.y, k:rb.k, s:shot.spin });
+        while (shot.trail.length > 12) shot.trail.shift();
+        if (shot.v >= 1){
+          if (shot.st === 'bote'){
+            shot.st = 'resto'; shot.v = 0; shot.ct = 0;
+            hitSound();
+            spawnParticles(rb.x, rb.y, '#ffffff', 12); spawnParticles(rb.x, rb.y, '#e6ff3a', 8);
+          } else losePoint();
+        }
       } else if (phase === 'after'){
         after += dt;
+        if (shot.ct !== undefined) shot.ct += dt;
         if (crater && Math.random() < 0.5) particles.push({ x:crater.x+randInt(-14,14), y:crater.y, vx:randInt(-8,8), vy:-45, life:0, maxLife:0.8, color:pick(['#8d8799','#5d5868','#ff8a3d']), r:3.5 });
         if (shot.o.ok && after >= shot.end) resolveCorrect();
       }
@@ -2455,19 +2524,22 @@
       c.restore();
     }
     function loose(g){ // la pelota después de botar o de que la resten
-      var a = after, T = shot.T, s = shot.o.spot.u < 0 ? -1 : 1, K = g.K, gy, h, k = 1/PERSP;
-      if (!shot.o.ok){ // vuelve hacia nosotros, cada vez más grande
-        var u = clamp(a/0.55,0,1), e = u*u*0.6+u*0.4, to = cssW/2 + (T.x > cssW/2 ? -1 : 1)*cssW*0.38;
-        if (u >= 1) return null;
-        return { x:mix(T.x,to,e), y:mix(shot.k.hitY, cssH+g.R*4, e) - Math.sin(Math.PI*e)*g.K*0.5, k:mix(k,2.6,e*e), front:e > 0.35 };
+      var a = after, T = shot.T, s = shot.o.spot.u < 0 ? -1 : 1, K = g.K, gy, h, k = scaleAt(T.y,g);
+      if (!shot.o.ok) return awayAt(a, g);
+      if (shot.slice){
+        // retroceso: bota poco, muerde la tierra y vuelve hacia la red con botes cada vez más pequeños
+        var ds = [0.36,0.25,0.17,0.11], hs = [0.3,0.13,0.05,0.015], n = 0, m = a;
+        while (n < 4 && m > ds[n]) m -= ds[n++];
+        h = n < 4 ? K*hs[n]*4*(m/ds[n])*(1-m/ds[n]) : 0;
+        gy = Math.min(T.y + K*0.3*(1-Math.exp(-2.4*Math.max(0,a-0.12))), g.net - g.R*k*0.9);
+        return { x:T.x + s*K*0.05*a, y:gy-h-g.R*k*0.6, k:k, gy:gy };
       }
-      if (shot.kind === 'dejada'){ gy = T.y - K*0.06*a; h = K*0.34*Math.abs(Math.sin(Math.PI*a/0.42))*Math.exp(-2.4*a); return { x:T.x + s*K*0.12*a, y:gy-h-g.R*k*0.8, k:k, gy:gy }; }
       if (shot.kind === 'cruz'){ gy = T.y - K*0.75*a; h = K*Math.max(0, 4.3*a-3.1*a*a); return { x:T.x + (shot.c.a1*shot.c.nx < 0 ? 1 : -1)*K*0.75*a, y:gy-h-g.R*k*0.8, k:k*(1-0.25*a), gy:gy }; }
       gy = Math.max(T.y - K*0.7*a, g.far - K*0.18); h = K*Math.max(0, 1.9*a-2.1*a*a);
       return { x:T.x + s*K*0.55*a, y:gy-h-g.R*k*0.8, k:k*(1-0.2*Math.min(a,1)), gy:gy };
     }
     function draw(){
-      var c = ctx2d, g = geo(), i, rp = rivalPose(g), b = null, spin = clock*0.6, fly = phase === 'fly';
+      var c = ctx2d, g = geo(), i, rp = rivalPose(g), b = null, spin = clock*0.6, fly = phase === 'fly', rally = phase === 'rally';
       buildLayer(g);
       c.drawImage(layers.bg,0,0,cssW,cssH);
       if (crater){
@@ -2477,7 +2549,8 @@
       if (phase === 'aim') drawRival(rp,g);
       function disc(o){
         var chosen = shot && shot.o === o, alpha = 1;
-        if (fly && !chosen) alpha = 0.35;
+        if ((fly || rally) && !chosen) alpha = 0.35;
+        if (rally && chosen) alpha = 0.6;
         if (phase === 'after') alpha = shot.o.ok ? (chosen || crater ? 0 : 0.25) : (o.ok ? 1 : 0.22);
         var s = spotXY(o,g); drawDisc(o, s.x, s.y, g.r, alpha, hover === o ? '#ffe14d' : (phase === 'after' && o.ok ? '#05ffa1' : ''));
       }
@@ -2487,7 +2560,8 @@
 
       if (phase === 'aim') b = { x:g.ball.x, y:g.ball.y + Math.sin(clock*3)*g.R*0.25, k:1, ground:g.ball.y+g.R*2.2, front:true };
       else if (fly){ b = ballAt(shot.t,g); b.front = b.ground > g.net || shot.kind === 'cruz' && b.y < g.top - g.R; b.gy = b.ground; spin = shot.spin; }
-      else if (!shot.fire){ b = loose(g); spin = shot.spin + after*18; }
+      else if (rally){ b = shot.st === 'bote' ? bounceAt(shot.v,g) : returnAt(shot.v,g); b.front = b.ground > g.net; spin = shot.spin; }
+      else if (!shot.fire){ b = loose(g); spin = shot.spin + (shot.slice ? -14*(1-Math.exp(-2*after)) : after*18); }
       function ballNow(){
         if (!b) return;
         var R = g.R*b.k, gy = b.gy || b.ground;
@@ -2496,10 +2570,14 @@
         tennisBall(b.x,b.y,R,spin,fly && shot.fire);
       }
       function trailNow(){
-        if (!fly) return;
+        if (!fly && !rally) return;
         var tr = shot.trail, col = shot.fire ? '#ff8a1f' : '#eaff5c';
-        for (i=1;i<tr.length;i++){ c.save(); c.globalAlpha = i/tr.length*0.45; strokePath([tr[i-1],tr[i]], col, g.R*tr[i].k*(shot.kind === 'cruz' ? 0.5 : 1.1)); c.restore(); }
-        if (shot.kind === 'cruz') [0,Math.PI].forEach(function(ph){ // la rosca que envuelve la trayectoria
+        for (i=1;i<tr.length;i++){ c.save(); c.globalAlpha = i/tr.length*0.45; strokePath([tr[i-1],tr[i]], col, g.R*tr[i].k*(shot.kind === 'cruz' && fly ? 0.5 : shot.slice && fly ? 0.7 : 1.1)); c.restore(); }
+        if (shot.slice && fly) for (i=0;i<2;i++){ // rayitas del giro hacia atrás
+          var ra = -clock*13 + i*Math.PI, rr = g.R*b.k*1.55;
+          c.save(); c.strokeStyle = 'rgba(255,255,255,0.9)'; c.lineWidth = Math.max(1.6,g.R*0.14); c.lineCap = 'round'; c.beginPath(); c.arc(b.x,b.y,rr,ra,ra+1.15); c.stroke(); c.restore();
+        }
+        if (shot.kind === 'cruz' && fly) [0,Math.PI].forEach(function(ph){ // la rosca que envuelve la trayectoria
           for (i=2;i<tr.length;i++){
             var q = [tr[i-1],tr[i]].map(function(p,n){ var pr = tr[i-2+n], dx = p.x-pr.x, dy = p.y-pr.y, L = Math.hypot(dx,dy)||1, w = Math.sin((shot.t*0+p.s)*0.55+ph)*g.R*p.k*1.7; return { x:p.x-dy/L*w, y:p.y+dx/L*w }; });
             c.save(); c.globalAlpha = i/tr.length*0.9; strokePath(q, ph ? '#ffffff' : '#c8f000', Math.max(1.6,g.R*0.16)); c.restore();
@@ -2515,7 +2593,14 @@
       if (fly) sw = Math.sin(clamp(shot.t*shot.dur/0.34,0,1)*Math.PI);
       if (fly && shot.t < 0.4){ c.save(); c.globalAlpha = 1-shot.t/0.4; strokePath(shot.line,'#ffe14d',4,[2,9]); c.restore(); }
       var rx = g.ball.x - hs*0.06 + sw*hs*0.35, ry = g.ball.y + hs*0.1 - sw*hs*0.5;
-      drawRacket(c, rx, ry + Math.sin(clock*2.2)*2, 0.5 + Math.sin(clock*1.7)*0.05 - sw*1.5, hs, state.purple > 0);
+      var ang = 0.5 + Math.sin(clock*1.7)*0.05 - sw*1.5, lunge = 0;
+      if (shot && shot.slice && fly){ // golpe cortado: la raqueta baja por debajo de la pelota
+        rx = g.ball.x - hs*0.06 + sw*hs*0.3; ry = g.ball.y + hs*0.1 + sw*hs*0.22; ang = 0.5 + sw*0.75;
+      }
+      if (rally && shot.st === 'resto') lunge = smooth((shot.v-0.4)/0.6); // se estira, pero no llega
+      if (phase === 'after' && !shot.o.ok) lunge = 1 - smooth((after-0.35)/0.5);
+      if (lunge){ rx += (shot.L.x-g.ball.x)*0.42*lunge; ry += hs*0.12*lunge; ang += (shot.L.x > g.ball.x ? 0.7 : -0.9)*lunge; }
+      drawRacket(c, rx, ry + Math.sin(clock*2.2)*2, ang, hs, state.purple > 0);
       if (b && b.front){ trailNow(); ballNow(); }
 
       if (phase === 'aim'){
@@ -2538,7 +2623,7 @@
     }
     return { newShot:newShot, down:down, move:move, up:up, cancel:cancel, update:update, draw:draw,
              aiming:function(){ return phase === 'aim'; },
-             _test:function(){ var g = geo(); return { phase:phase, opts:opts.map(function(o){ var s = spotXY(o,g); return { n:o.n, ok:o.ok, k:o.spot.k, x:s.x, y:s.y }; }), ball:g.ball, shot:shot, broken:broken, after:after, sweet:shot ? sweet(rivalPose(g)) : null, end:shot ? ballAt(1,g) : null }; } };
+             _test:function(){ var g = geo(); return { phase:phase, opts:opts.map(function(o){ var s = spotXY(o,g); return { n:o.n, ok:o.ok, k:o.spot.k, x:s.x, y:s.y }; }), ball:g.ball, shot:shot, broken:broken, after:after, sweet:shot ? sweet(rivalPose(g)) : null, end:shot ? (shot.C ? returnAt(0,g) : ballAt(1,g)) : null, netGap:shot ? (function(){ var out = []; [ballAt].concat(shot.C ? [returnAt] : []).forEach(function(fn){ var was = fn(0,g).ground > g.net; for (var i=1;i<=200;i++){ var b = fn(i/200,g); if ((b.ground > g.net) !== was){ out.push(Math.round(b.h - g.nh - g.R*b.k)); break; } } }); return out; })() : null }; } };
   })();
 
   /* el campo del modo elegido, o null en Naves */
