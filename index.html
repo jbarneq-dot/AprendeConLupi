@@ -1,4 +1,33 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<script>
+/* soleatec.org enseña esta web dentro de un marco que no lleva las medidas del móvil, y el navegador
+   la dibuja a 980 px y luego la encoge. Aquí se detecta y se vuelve a abrir a su tamaño real. */
+(function(){
+  if (window.top === window || !window.matchMedia || !matchMedia('(pointer: coarse)').matches) return;
+  function realWidth(){
+    var a = screen.width, b = screen.height;
+    return window.innerWidth > window.innerHeight ? Math.max(a,b) : Math.min(a,b);
+  }
+  if (!realWidth() || window.innerWidth < realWidth()*1.15) return;
+  window.stop();
+  var root = document.documentElement, f = document.createElement('iframe');
+  root.innerHTML = '<head><title>Aprende con Lupi</title></head><body></body>';
+  root.style.cssText = document.body.style.cssText = 'margin:0;padding:0;height:100%;overflow:hidden;background:#A9DDF5';
+  f.title = 'Aprende con Lupi';
+  f.allow = 'autoplay; fullscreen; microphone; clipboard-write';
+  f.style.cssText = 'position:fixed;left:0;top:0;border:0;transform-origin:0 0';
+  function fit(){
+    var w = realWidth(), k = window.innerWidth/w;
+    f.style.width = w + 'px';
+    f.style.height = Math.ceil(window.innerHeight/k) + 'px';
+    f.style.transform = 'scale(' + k + ')';
+  }
+  fit();
+  window.addEventListener('resize', fit);
+  f.src = location.pathname + '?movil' + location.hash;
+  document.body.appendChild(f);
+})();
+</script>
 <title>Aprende con Lupi</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@600;700;800&display=swap">
 <style>
