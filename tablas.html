@@ -180,6 +180,16 @@
   .mode-btn[aria-pressed="true"]{ background:var(--neon-yellow); color:#0a0518; border-color:#fff; }
   .mode-btn:focus-visible{ outline:3px solid var(--neon-cyan); outline-offset:2px; }
   @media (max-width:380px){ .hud-chip{ font-size:9px; padding:5px 6px; } .hud-lives{ font-size:13px; letter-spacing:1px; } }
+  /* móvil tumbado: no cabe el juego, se pide girarlo */
+  .turn{ display:none; }
+  @media (orientation:landscape) and (max-height:430px) and (pointer:coarse){
+    .turn{
+      display:flex; position:fixed; inset:0; z-index:9998;
+      align-items:center; justify-content:center; gap:22px; padding:20px;
+      background:#150a2e; color:#fff; font-weight:800; font-size:24px; line-height:1.25;
+    }
+    .turn svg{ flex:none; width:72px; height:96px; }
+  }
   .combo-chip{ display:flex; align-items:center; gap:3px; padding:6px 6px; }
   .combo-chip i{ width:8px; height:8px; border-radius:50%; background:rgba(255,255,255,0.18); }
   .combo-chip i.on{ background:var(--neon-yellow); box-shadow:0 0 7px var(--neon-yellow); }
@@ -555,6 +565,7 @@
 (function(){var a=document.getElementById("lupiExitBtn");if(!a)return;a.addEventListener("click",function(e){var r=document.referrer;try{if(r&&new URL(r).origin===location.origin&&new URL(r).pathname!==location.pathname){e.preventDefault();location.href=r;}}catch(err){}});})();
 (function(){var g=(location.pathname.match(/(abecedario|tablas|cuerpo|mates|obby)\.html/)||[])[1];if(g==="obby")g="mundo";if(g&&window.LupiScore)window.LupiScore.startTimer(g);})();
 </script>
+<div class="turn" role="status"><svg viewBox="0 0 72 96" aria-hidden="true"><rect x="10" y="4" width="52" height="88" rx="10" fill="#241a44" stroke="#ffe500" stroke-width="5"/><circle cx="36" cy="80" r="4" fill="#ffe500"/></svg><span>Pon el móvil de pie para jugar</span></div>
 <div class="arcade-shell">
   <div class="cabinet">
     <div class="marquee">LUPI TABLAS</div>
@@ -1129,6 +1140,9 @@
       var maxW = Math.min(640, maxWFromHeight, vw - 32);
       maxW = Math.max(240, maxW);
       arcadeShell.style.maxWidth = Math.round(maxW) + 'px';
+      // en el móvil, la pantalla de juego crece a lo alto para aprovechar el hueco (dejando sitio a «Salir»)
+      var fw = maxW - 24, tall = vw <= 600 ? clamp(available + 12 - 72, fw*4/3, fw*1.75) : fw*4/3;
+      screenFrame.style.aspectRatio = Math.round(fw) + ' / ' + Math.round(tall);
     }catch(e){}
   }
 
@@ -3233,6 +3247,11 @@
   document.getElementById('practiceCloseBtn').addEventListener('click', goToMenu);
 
   window.addEventListener('resize', resize);
+  // al tumbar el móvil sale el aviso de girarlo: la partida se pausa sola
+  window.addEventListener('resize', function(){
+    var turn = document.querySelector('.turn');
+    if (state.screen === 'playing' && !state.paused && getComputedStyle(turn).display !== 'none') pauseBtn.click();
+  });
   window.addEventListener('orientationchange', resize);
 
   /* ===================== HOT RELOAD (state carry) ===================== */
